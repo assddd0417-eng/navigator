@@ -16,7 +16,7 @@ const ANN = '방산 중소기업 컨설팅 지원사업'                       /
 const CONCERN = '수출 지원사업 신청 가능 여부와 준비 과제 상담'
 const EDIT = ' 다음 상담에서 품질보증체계 준비 일정을 함께 점검하기로 함.'
 const argOut = process.argv.indexOf('--out')
-const OUT = argOut > 0 ? process.argv[argOut + 1] : path.join(os.homedir(), 'Movies', 'Navigator_로컬시연.mp4')
+const OUT = argOut > 0 ? process.argv[argOut + 1] : path.join(os.homedir(), 'Movies', 'Navigator_로컬시연_v3.mp4')
 const WORK = path.join(path.dirname(new URL(import.meta.url).pathname), 'out')
 const W = 1920, H = 1080
 
@@ -50,24 +50,6 @@ const CURSOR = () => {
   addEventListener('mouseup', () => press('1'), true)
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', mount)
   else mount()
-}
-
-// 화면에 나오면 안 되는 값 가리기 (서비스 코드는 그대로, 녹화 페이지에만 적용):
-// 확인 코드 입력값은 ●로, 코드를 보낸 메일 주소 안내와 개발용 안내 문구는 숨김
-const MASK = () => {
-  const css = 'input[aria-label="확인 코드"]{-webkit-text-security:disc}'
-  const hide = () => {
-    for (const el of document.querySelectorAll('form.search-row > span, div.small.muted')) {
-      const t = el.textContent || ''
-      if (t.includes('로 보낸 확인 코드') || t.startsWith('시연용 주소라')) el.style.display = 'none'
-    }
-  }
-  const start = () => {
-    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st)
-    hide(); new MutationObserver(hide).observe(document.body, { childList: true, subtree: true, characterData: true })
-  }
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start)
-  else start()
 }
 
 class Human {
@@ -114,6 +96,8 @@ class Human {
       await this.hover(loc)
       await sleep(rand(200, 350))
     }
+    // 처리 중이라 버튼이 잠겨 있으면 풀릴 때까지 기다렸다 누른다
+    for (let i = 0; i < 300 && !(await loc.isEnabled().catch(() => true)); i++) await sleep(200)
     await this.page.mouse.down()
     await sleep(rand(60, 120))
     await this.page.mouse.up()
@@ -176,6 +160,7 @@ class Human {
 }
 
 async function main() {
+  if (fs.existsSync(OUT) && !process.argv.includes('--overwrite')) throw new Error(`이미 있는 파일: ${OUT} (덮어쓰려면 --overwrite)`)
   fs.mkdirSync(WORK, { recursive: true })
   process.env.REAL_CHROME = chromium.executablePath()
   const browser = await chromium.launch({ headless: false,
@@ -197,7 +182,6 @@ async function main() {
     acceptDownloads: true, recordVideo: { dir: WORK, size: { width: W, height: H }, fps: 30 },
   })
   await ctx.addInitScript(CURSOR)
-  await ctx.addInitScript(MASK)
   const page = await ctx.newPage()
   const tPage = Date.now()
   const h = new Human(page)
@@ -288,8 +272,12 @@ async function main() {
 
     await step('5. 상담결과서 수정·확정·PDF', async () => {
       await sleep(rand(500, 900))
-      await h.click(page.getByRole('button', { name: '결과 저장 · 상담결과서 초안' }))
-      await page.getByRole('button', { name: '확정' }).waitFor({ timeout: 120_000 })
+      const saveBtn = page.getByRole('button', { name: '결과 저장 · 상담결과서 초안' })
+      await h.click(saveBtn)
+      if (!(await page.getByRole('button', { name: '확정' }).waitFor({ timeout: 20_000 }).then(() => true, () => false))) {
+        await saveBtn.click()   // 처리 중이라 첫 클릭이 안 먹었으면 같은 자리에서 한 번 더
+        await page.getByRole('button', { name: '확정' }).waitFor({ timeout: 120_000 })
+      }
       await sleep(2500)
       const ta = page.locator('textarea').first()
       await h.click(ta)
@@ -299,11 +287,16 @@ async function main() {
       await h.type(EDIT)
       await sleep(1500)
       await h.click(page.getByRole('button', { name: '저장', exact: true }))
-      await sleep(1800)
+      await page.getByText('저장했습니다').first().waitFor({ timeout: 60_000 }).catch(() => {})
+      await sleep(1500)
       const notify = page.getByLabel('기업 이메일로 안내')
       if (await notify.isChecked()) { await h.click(notify); await sleep(600) }
-      await h.click(page.getByRole('button', { name: '확정', exact: true }))
-      await page.getByRole('button', { name: '확정', exact: true }).waitFor({ state: 'detached', timeout: 60_000 })
+      const ok = page.getByRole('button', { name: '확정', exact: true })
+      await h.click(ok)
+      if (!(await ok.waitFor({ state: 'detached', timeout: 15_000 }).then(() => true, () => false))) {
+        await ok.click()   // 저장 직후 화면이 다시 그려져 첫 클릭이 빠졌으면 같은 자리에서 한 번 더
+        await ok.waitFor({ state: 'detached', timeout: 60_000 })
+      }
       await sleep(1500)
       await h.toTop()
       await sleep(1200)
@@ -325,8 +318,19 @@ async function main() {
       await h.click(page.getByRole('button', { name: '조회', exact: true }))
       await sleep(3000)
       await h.click(page.getByRole('button', { name: '회사 정보 입력·수정' }))
-      await page.getByLabel('확인 코드').waitFor()
-      await sleep(1500)
+      // 화면에 나온 확인 코드를 읽고, 입력 칸을 비운 뒤 한 글자씩 직접 입력
+      const codeBox = page.getByLabel('확인 코드')
+      await codeBox.waitFor()
+      await sleep(2000)
+      const code = (await codeBox.inputValue()).trim()
+      await h.click(codeBox)
+      await sleep(rand(300, 500))
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
+      await sleep(rand(150, 300))
+      await page.keyboard.press('Backspace')
+      await sleep(rand(500, 800))
+      await h.type(code)
+      await sleep(900)
       await h.click(page.getByRole('button', { name: '열기', exact: true }))
       await page.waitForURL('**/navigator/manage**')
       await sleep(2000)
