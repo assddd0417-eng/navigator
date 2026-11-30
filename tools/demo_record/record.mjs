@@ -8,9 +8,11 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-const BASE = process.env.BASE ?? 'http://127.0.0.1:8000'
+// 녹화용 서버는 메일을 보내지 않게 MAILER=mock 으로 따로 띄운다 (README 참고)
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8012'
 const COMPANY = { search: '한빛', bizno: '999-81-00015' }       // (가상)한빛전자통신
-const ANN = '방산 중소기업 컨설팅 지원사업'                       // 자격요건 검토에서 펼칠 공고 (확인 필요)
+const ANN_OK = '전술통신 부품국산화 개발지원'                    // 자격요건 검토: 신청 가능 (첫 카드, 기본 펼침)
+const ANN = '방산 중소기업 컨설팅 지원사업'                       // 자격요건 검토: 확인 필요
 const CONCERN = '수출 지원사업 신청 가능 여부와 준비 과제 상담'
 const EDIT = ' 다음 상담에서 품질보증체계 준비 일정을 함께 점검하기로 함.'
 const argOut = process.argv.indexOf('--out')
@@ -50,6 +52,24 @@ const CURSOR = () => {
   else mount()
 }
 
+// 화면에 나오면 안 되는 값 가리기 (서비스 코드는 그대로, 녹화 페이지에만 적용):
+// 확인 코드 입력값은 ●로, 코드를 보낸 메일 주소 안내와 개발용 안내 문구는 숨김
+const MASK = () => {
+  const css = 'input[aria-label="확인 코드"]{-webkit-text-security:disc}'
+  const hide = () => {
+    for (const el of document.querySelectorAll('form.search-row > span, div.small.muted')) {
+      const t = el.textContent || ''
+      if (t.includes('로 보낸 확인 코드') || t.startsWith('시연용 주소라')) el.style.display = 'none'
+    }
+  }
+  const start = () => {
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st)
+    hide(); new MutationObserver(hide).observe(document.body, { childList: true, subtree: true, characterData: true })
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start)
+  else start()
+}
+
 class Human {
   constructor(page) { this.page = page; this.x = W / 2; this.y = H / 2 }
 
@@ -87,6 +107,13 @@ class Human {
   async click(loc) {
     await this.hover(loc)
     await sleep(rand(300, 600))
+    // 머무는 동안 화면이 움직였으면 (저장 후 다시 그려짐 등) 다시 맞춘다
+    for (let i = 0; i < 3; i++) {
+      const b = await loc.boundingBox()
+      if (b && this.x >= b.x + 2 && this.x <= b.x + b.width - 2 && this.y >= b.y + 2 && this.y <= b.y + b.height - 2) break
+      await this.hover(loc)
+      await sleep(rand(200, 350))
+    }
     await this.page.mouse.down()
     await sleep(rand(60, 120))
     await this.page.mouse.up()
@@ -150,7 +177,10 @@ class Human {
 
 async function main() {
   fs.mkdirSync(WORK, { recursive: true })
-  const browser = await chromium.launch({ headless: false, args: [`--window-size=${W},${H + 120}`, '--force-device-scale-factor=1'] })
+  process.env.REAL_CHROME = chromium.executablePath()
+  const browser = await chromium.launch({ headless: false,
+    executablePath: process.platform === 'darwin' ? path.join(path.dirname(new URL(import.meta.url).pathname), 'chrome-ko.sh') : undefined,
+    args: [`--window-size=${W},${H + 120}`, '--force-device-scale-factor=1', '--lang=ko-KR'] })
 
   // 1) 로그인 (녹화 전): 기관 담당자 역할 선택
   const pre = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'ko-KR' })
@@ -167,14 +197,20 @@ async function main() {
     acceptDownloads: true, recordVideo: { dir: WORK, size: { width: W, height: H }, fps: 30 },
   })
   await ctx.addInitScript(CURSOR)
+  await ctx.addInitScript(MASK)
   const page = await ctx.newPage()
   const tPage = Date.now()
   const h = new Human(page)
   const steps = {}
   const step = async (name, fn) => {
     log('▶', name)
-    try { await fn(); steps[name] = '정상'; log('  ✓', name) }
-    catch (e) { steps[name] = `실패: ${String(e.message ?? e).split('\n')[0]}`; log('  ✗', name, e.message); throw e }
+    let timer
+    const limit = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('단계 시간 초과(240초)')), 240_000) })
+    try { await Promise.race([fn(), limit]); clearTimeout(timer); steps[name] = '정상'; log('  ✓', name) }
+    catch (e) {
+      clearTimeout(timer)
+      await page.screenshot({ path: path.join(WORK, 'fail.png') }).catch(() => {})
+      steps[name] = `실패: ${String(e.message ?? e).split('\n')[0]}`; log('  ✗', name, e.message); throw e }
   }
 
   await page.goto(`${BASE}/staff/consult`)
@@ -208,8 +244,8 @@ async function main() {
       await sleep(2500)
       await h.wiggle()
       await h.read(650)
-      await sleep(1500)
-      await h.read(500)
+      await sleep(1000)
+      await h.read(400)
       await sleep(1200)
       await h.toTop()
     })
@@ -218,6 +254,15 @@ async function main() {
       await sleep(rand(500, 900))
       await h.click(page.getByRole('tab', { name: '자격요건 검토' }))
       await sleep(2500)
+      const ok = page.locator('section.card', { has: page.locator('h3', { hasText: ANN_OK }) })
+      await h.hover(ok.locator('h3'))
+      await sleep(1500)
+      await h.reveal(ok, 120, 300)
+      await sleep(2000)
+      await h.read(600, [1200, 1800])
+      await sleep(1200)
+      await h.click(ok.getByRole('button', { name: '접기' }))
+      await sleep(1200)
       const more = page.getByRole('button', { name: /더 보기/ })
       await h.click(more)
       await sleep(1000)
@@ -226,7 +271,7 @@ async function main() {
       await sleep(1500)
       await h.reveal(card, 120, 300)
       await sleep(2500)
-      await h.read(900, [1800, 2600])
+      await h.read(700, [1200, 1800])
       await sleep(1500)
       await h.toTop()
     })
@@ -236,7 +281,7 @@ async function main() {
       await h.click(page.getByRole('tab', { name: 'D-ROUTE 성장경로' }))
       await sleep(2800)
       await h.wiggle()
-      await h.read(1400, [1600, 2400])
+      await h.read(1000, [1300, 1900])
       await sleep(1500)
       await h.toTop()
     })
@@ -290,7 +335,7 @@ async function main() {
       const res = page.locator('section.card', { has: page.locator('h3', { hasText: '상담 결과' }) }).first()
       await h.reveal(res, 120, 300)
       await sleep(2000)
-      await h.read(600, [1800, 2400])
+      await h.read(400, [1500, 2000])
       await sleep(3000)
     })
   } finally {
