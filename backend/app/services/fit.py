@@ -68,6 +68,15 @@ def evaluate(items: list[dict], area_scores: dict[str, int], purpose: dict | Non
                 row["purpose_basis"] = "CONSULT"
                 row["basis"] = (f"상담 내용과 사업 목적 비교: {purpose['reason']}" if purpose.get("reason")
                                 else f"상담 내용과 사업 목적 관련도 {purpose['label']} ({purpose['similarity']:.0%})")
+            if purpose is not None and purpose.get("method"):
+                # 내부 AI(PURPOSE_JUDGE_MODE=local) 판단 또는 그 대체 결과. 최종 판정은 담당자가 확정
+                if purpose["method"] == "LOCAL_AI":
+                    head = "상담 내용 없음, 기업 정보 기준: " if purpose.get("basis") == "COMPANY" else ""
+                    row["basis"] = f"{head}내부 AI({purpose.get('model')}) 판단 {purpose['label']}: {purpose['reason']}"
+                elif purpose.get("fallback"):
+                    row["basis"] += f" · {purpose['fallback']}"
+                row["purpose_judge"] = {k: purpose.get(k) for k in
+                                        ("method", "model", "purpose_text", "company_basis", "fallback", "elapsed_ms")}
         else:
             row["basis"] = "신청서 기반 항목으로 상담 단계 평가 제외"
         row["level_label"] = LEVEL_KO.get(row["level"], "-")

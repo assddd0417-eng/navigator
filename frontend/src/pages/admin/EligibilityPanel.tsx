@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AiJudgeInfo, FitRule, ReviewCheck, EligibilityResult, EligibilityReview, Tone, RegulationSource } from '../../api/navigator'
+import type { AiJudgeInfo, FitRule, PurposeJudge, ReviewCheck, EligibilityResult, EligibilityReview, Tone, RegulationSource } from '../../api/navigator'
 import { Card, docName } from '../../components/ui'
 import { fmtDay, fmtKrw } from '../navigator/components'
 
@@ -117,7 +117,7 @@ function ResultCard({ r, rule, defaultOpen }: { r: EligibilityResult; rule?: Fit
                   <tr key={it.id}>
                     <td>{it.name} ({it.points}점) <span className="small muted">{it.kind_label}</span></td>
                     <td><span className={`badge badge-${it.level === 'FULL' ? 'ok' : it.level === 'PARTIAL' ? 'warn' : it.level ? 'bad' : 'muted'}`}>{it.level_label}</span></td>
-                    <td className="small">{it.basis}</td>
+                    <td className="small">{it.basis}{it.purpose_judge && <PurposeJudgeNote p={it.purpose_judge} />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -190,6 +190,17 @@ function RegulationBlock({ list }: { list: { ref: string; text: string; confirme
         ))}
       </ul>
     </>
+  )
+}
+
+function PurposeJudgeNote({ p }: { p: PurposeJudge }) {
+  return (
+    <div className="muted" style={{ marginTop: 4 }}>
+      <div>판단 방식 : {p.method === 'LOCAL_AI' ? `내부 AI(${p.model ?? '-'}, 이 PC)` : '의미 비교'}</div>
+      {p.purpose_text && <div>공고 목적 : {p.purpose_text}</div>}
+      {!!p.company_basis?.length && <div>기업 정보 근거 : {p.company_basis.join(' · ')}</div>}
+      {p.method === 'LOCAL_AI' && <div>내부 AI 판단은 참고자료임. 최종 판정은 담당자가 확정함</div>}
+    </div>
   )
 }
 

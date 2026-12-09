@@ -744,6 +744,16 @@ export interface FitItem {
   level_label: string
   basis: string
   purpose_basis?: 'CONSULT' | 'COMPANY'
+  /** 사업 목적 항목의 판단 방식 (PURPOSE_JUDGE_MODE=local 일 때) */
+  purpose_judge?: PurposeJudge | null
+}
+export interface PurposeJudge {
+  method: 'LOCAL_AI' | 'SEMANTIC'
+  model: string | null
+  purpose_text: string | null
+  company_basis: string[] | null
+  fallback: string | null
+  elapsed_ms: number | null
 }
 export interface AiBlocked {
   requirement_id?: number
