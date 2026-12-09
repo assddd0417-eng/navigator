@@ -44,7 +44,8 @@ ab, ac = float(np.dot(va, vb)), float(np.dot(va, vc))
 print(f"  모델 {s.embedder} ({s.embedding_model_path})")
 print(f"  '{a}' ↔ '{b}': {ab:.2f}")
 print(f"  '{a}' ↔ '{c}': {ac:.2f}")
-print("  [정상] 뜻이 가까운 문장이 더 높음" if ab > ac + 0.1 else "  [확인] 뜻 차이를 구분하지 못함 (hash 모델이면 정상적으로 이렇게 나옴)")
+# BGE-M3 는 관계없는 문장도 0.3~0.4 대가 나온다. 차이 0.05 이상이면 뜻을 구분하는 것으로 본다
+print("  [정상] 뜻이 가까운 문장이 더 높음" if ab >= ac + 0.05 else "  [확인] 뜻 차이를 구분하지 못함 (hash 모델이면 이렇게 나옴)")
 PY
   ) || bad "의미 비교 실행 실패 (모델 파일·패키지 확인 필요)"
 fi
