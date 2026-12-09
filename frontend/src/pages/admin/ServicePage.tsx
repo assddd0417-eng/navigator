@@ -76,7 +76,7 @@ export function ServicePage() {
               {service.integrations.map((s) => (
                 <tr key={s.name}>
                   <td>{s.name}</td>
-                  <td><span className={`badge badge-${s.status.startsWith('연동 예정') ? 'muted' : 'ok'}`}>{s.status}</span></td>
+                  <td><span className={`badge badge-${s.status.startsWith('미연동') ? 'muted' : 'ok'}`}>{s.status}</span></td>
                 </tr>
               ))}
             </tbody>
