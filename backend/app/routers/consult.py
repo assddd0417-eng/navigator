@@ -351,7 +351,7 @@ async def get_consultation(cid: int, user: CurrentUser = Depends(require_roles(*
 
 def _pdf(data: bytes, name: str) -> Response:
     return Response(data, media_type="application/pdf", headers={
-        "Content-Disposition": f"attachment; filename=\"report.pdf\"; filename*=UTF-8''{quote(name)}"})
+        "Content-Disposition": f"attachment; filename=\"report.pdf\"; filename*=UTF-8''{quote(name, safe='')}"})
 
 
 @router.get("/consult/consultations/{cid}/report.pdf")
@@ -420,7 +420,7 @@ async def my_consultation_pdf(cid: int, link: dict = Depends(manage_link)):
     c = next((x for x in view["consultations"] if x["id"] == cid), None)
     if c is None:
         raise NotFound("상담", cid)
-    return _pdf(report_pdf.company_pdf(name, c), report_pdf.filename(name, "상담결과", c["confirmed_at"]))
+    return _pdf(report_pdf.company_pdf(name, c), report_pdf.filename(name, "상담결과서", c["confirmed_at"]))
 
 
 @router.post("/manage/consult-requests", status_code=201, dependencies=[Depends(public_rate_limit)])
