@@ -64,6 +64,23 @@ def guess_checks(body: str) -> tuple[list[str], int | None]:
     return checks, years
 
 
+def source_of(r: dict) -> dict:
+    """출처: 기관 · 문서명 · 게시일 · 주소."""
+    title = r.get("regulation_title") or r.get("title")
+    return {"issuer": r.get("issuer"), "title": title, "doc_no": r.get("doc_no"),
+            "published_on": r.get("published_on"), "url": r.get("source_url")}
+
+
+def source_label(r: dict) -> str | None:
+    s = source_of(r)
+    if not (s["issuer"] or s["url"]):
+        return None
+    parts = [s["issuer"], s["title"] + (f"({s['doc_no']})" if s["doc_no"] else "")]
+    if s["published_on"]:
+        parts.append(f"게시 {s['published_on']:%Y.%m.%d}")
+    return " · ".join(p for p in parts if p)
+
+
 def ref_of(reg_title: str, a: dict) -> str:
     return f"{reg_title} {a['article_no']}" + (f"({a['title']})" if a.get("title") else "")
 
@@ -111,10 +128,11 @@ async def create(conn: AsyncConnection, data: dict, user_id: int, dept_id: int |
         raise ValueError("조문이 없음")
     row = await (await conn.execute(
         """INSERT INTO ax.regulation (title, kind, program_id, owner_dept_id, version_label, effective_on, source_url,
-                                      created_by)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                                      issuer, doc_no, published_on, created_by)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
         (data["title"], data["kind"], data["program_id"], dept_id, data.get("version_label"),
-         data.get("effective_on"), data.get("source_url"), user_id))).fetchone()
+         data.get("effective_on"), data.get("source_url"), data.get("issuer"), data.get("doc_no"),
+         data.get("published_on"), user_id))).fetchone()
     await _insert_articles(conn, row["id"], articles)
     return await get(conn, row["id"])
 
@@ -128,6 +146,7 @@ async def get(conn: AsyncConnection, reg_id: int) -> dict:
     if r is None:
         raise LookupError(reg_id)
     r["kind_label"] = KIND_KO[r["kind"]]
+    r["source_label"] = source_label(r)
     arts = await (await conn.execute(
         """SELECT id, sort_order, article_no, title, body, checks, within_years
              FROM ax.regulation_article WHERE regulation_id = %s ORDER BY sort_order, id""", (reg_id,))).fetchall()
@@ -141,7 +160,8 @@ async def get(conn: AsyncConnection, reg_id: int) -> dict:
 async def list_all(conn: AsyncConnection) -> list[dict]:
     rows = await (await conn.execute(
         """SELECT g.id, g.title, g.kind, g.program_id, p.name AS program_name, g.version_label, g.effective_on,
-                  g.is_active, g.confirmed_at, g.updated_at, d.name AS owner_dept_name,
+                  g.is_active, g.confirmed_at, g.updated_at, d.name AS owner_dept_name, g.issuer, g.doc_no,
+                  g.published_on, g.source_url,
                   (SELECT count(*) FROM ax.regulation_article a WHERE a.regulation_id = g.id) AS article_count,
                   (SELECT count(*) FROM ax.regulation_article a WHERE a.regulation_id = g.id AND a.checks <> '{}')
                       AS limit_count
@@ -150,12 +170,14 @@ async def list_all(conn: AsyncConnection) -> list[dict]:
             ORDER BY g.is_active DESC, g.kind, g.title""")).fetchall()
     for r in rows:
         r["kind_label"] = KIND_KO[r["kind"]]
+        r["source_label"] = source_label(r)
     return rows
 
 
 async def update(conn: AsyncConnection, reg_id: int, data: dict) -> dict:
     await get(conn, reg_id)
-    fields = {k: data[k] for k in ("title", "version_label", "effective_on", "source_url", "is_active") if k in data}
+    fields = {k: data[k] for k in ("title", "version_label", "effective_on", "source_url", "issuer", "doc_no",
+                                   "published_on", "is_active") if k in data}
     if fields:
         sets = ", ".join(f"{k} = %({k})s" for k in fields)
         await conn.execute(f"UPDATE ax.regulation SET {sets}, updated_at = now() WHERE id = %(id)s",
@@ -201,6 +223,7 @@ async def search(conn: AsyncConnection, query: str, *, program_id: int | None = 
     rows = await (await conn.execute(
         """SELECT a.id, a.article_no, a.title, a.body, a.checks, a.within_years, g.id AS regulation_id,
                   g.title AS regulation_title, g.kind, g.program_id, g.confirmed_at, g.effective_on,
+                  g.issuer, g.doc_no, g.published_on, g.source_url,
                   CASE WHEN a.model_id = %(m)s THEN 1 - (a.embedding <=> %(q)s) ELSE 0 END AS sim
              FROM ax.regulation_article a JOIN ax.regulation g ON g.id = a.regulation_id
             WHERE g.is_active AND (%(p)s::bigint IS NULL OR g.kind = 'COMMON' OR g.program_id = %(p)s)
@@ -229,14 +252,15 @@ async def basis_for(conn: AsyncConnection, *, program_id: int | None, query: str
             seen.add(r["id"])
     return [{"source": "운영규정", "ref": r["ref"], "text": r["body"][:800], "article_id": r["id"],
              "regulation_id": r["regulation_id"], "regulation_title": r["regulation_title"],
-             "confirmed_at": r["confirmed_at"]} for r in found]
+             "confirmed_at": r["confirmed_at"], "source": source_of(r)} for r in found]
 
 
 async def limit_articles(conn: AsyncConnection, program_id: int | None, *, confirmed_only: bool = True) -> list[dict]:
     """참여제한 항목이 있는 조문. 판정에 쓸 때는 소관부서가 확인한 규정만."""
     rows = await (await conn.execute(
         """SELECT a.id, a.article_no, a.title, a.body, a.checks, a.within_years, g.id AS regulation_id,
-                  g.title AS regulation_title, g.kind, g.program_id, g.confirmed_at
+                  g.title AS regulation_title, g.kind, g.program_id, g.confirmed_at,
+                  g.issuer, g.doc_no, g.published_on, g.source_url
              FROM ax.regulation_article a JOIN ax.regulation g ON g.id = a.regulation_id
             WHERE g.is_active AND a.checks <> '{}' AND (g.kind = 'COMMON' OR g.program_id = %s)
               AND (NOT %s OR g.confirmed_at IS NOT NULL)

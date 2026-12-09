@@ -1,7 +1,8 @@
 """선정 가능성(적합도). 공고 평가항목·배점을 D-STATE 영역 점수와 상담 내용으로 평가한다.
 
   역량 항목(CAPABILITY): 연결한 D-STATE 영역 점수 평균 70↑ 충분 / 40~69 부분 / 40↓ 미흡
-  사업 목적(PURPOSE): 상담 애로사항·관심분야와 공고 목적·개요의 관련도 (높음 충분 / 보통 부분 / 낮음 미흡)
+  사업 목적(PURPOSE): 상담 애로사항·관심분야와 공고 목적·개요의 관련도 (높음 충분 / 보통 부분 / 낮음 미흡).
+                      상담 내용이 없으면 기업 정보(주요 제품·보유 기술·인증)로 비교한다
   신청서 기반(APPLICATION): 상담 단계에서는 평가하지 않음
   점수 = Σ(배점 × 충족도[충분 100 · 부분 50 · 미흡 0%]) ÷ 평가한 배점 합 × 100 + 우대 가점 (100 에서 자름)
   등급 = 상 70↑ / 중 50~69 / 하 50↓
@@ -39,7 +40,7 @@ def _score(items: list[dict], bonus: float, c: dict = DEFAULT) -> float | None:
 
 def evaluate(items: list[dict], area_scores: dict[str, int], purpose: dict | None,
              bonus: list[dict], criteria: dict | None = None) -> dict:
-    """items: announcement_eval_item 행. purpose: {"similarity", "level"} 또는 None(상담 내용 없음).
+    """items: announcement_eval_item 행. purpose: {"similarity", "level", "basis"} 또는 None(비교할 글 없음).
     bonus: 충족한 우대 요건 [{"description", "points"}]. criteria: 판정기준 설정 (없으면 기본값)."""
     c = {**DEFAULT, **(criteria or {})}
     out = []
@@ -56,9 +57,15 @@ def evaluate(items: list[dict], area_scores: dict[str, int], purpose: dict | Non
             row["area_avg"] = round(avg)
         elif it["kind"] == "PURPOSE":
             if purpose is None:
-                row["basis"] = "상담 내용이 없어 평가하지 않음"
+                row["basis"] = "상담 내용·기업 정보가 없어 평가하지 않음"
+            elif purpose.get("basis") == "COMPANY":
+                row["level"] = purpose["level"]
+                row["purpose_basis"] = "COMPANY"
+                row["basis"] = (f"상담 내용 없음, 기업 정보 기준: 주요 제품·보유 기술·인증과 사업 목적 관련도 "
+                                f"{purpose['label']} ({purpose['similarity']:.0%})")
             else:
                 row["level"] = purpose["level"]
+                row["purpose_basis"] = "CONSULT"
                 row["basis"] = (f"상담 내용과 사업 목적 비교: {purpose['reason']}" if purpose.get("reason")
                                 else f"상담 내용과 사업 목적 관련도 {purpose['label']} ({purpose['similarity']:.0%})")
         else:
@@ -72,7 +79,10 @@ def evaluate(items: list[dict], area_scores: dict[str, int], purpose: dict | Non
               "evaluated_points": sum(x["points"] for x in out if x["level"]),
               "total_points": sum(x["points"] for x in out)}
     if score is None:
-        return {**result, "score": None, "grade": None, "grade_label": "평가 기준 없음", "hints": []}
+        reason = ("공고문에 평가 배점표가 없어 적합도 산정 안 함" if not out
+                  else "상담 단계에서 평가할 수 있는 항목 없음 (신청서 기반 항목만 있음)")
+        return {**result, "score": None, "grade": None, "grade_label": "평가 기준 없음", "no_grade_reason": reason,
+                "hints": []}
     g = grade(score, c)
     result.update(score=round(score), grade=g, grade_label=f"{g}({round(score)}점)",
                   hints=hints(out, bonus_pts, round(score), area_scores, c))

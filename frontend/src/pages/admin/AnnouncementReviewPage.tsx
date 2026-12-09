@@ -168,6 +168,7 @@ function Review({ annId, canEdit, onSaved }: { annId: number; canEdit: boolean; 
     setFields((f) => ({ ...f, ...r.fields }))
     setRows(r.requirements.map((x) => toRow({ ...x, origin: 'AI_EXTRACTED' })))
     if (r.tech_needs.length) setTechs(r.tech_needs)
+    if (r.eval_items?.length) setEvals(r.eval_items)
   })
 
   const setRow = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)))

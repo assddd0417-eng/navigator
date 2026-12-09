@@ -31,6 +31,9 @@ class RegulationIn(BaseModel):
     version_label: str | None = Field(default=None, max_length=50)
     effective_on: date | None = None
     source_url: str | None = Field(default=None, max_length=1000)
+    issuer: str | None = Field(default=None, max_length=100, description="발행 기관")
+    doc_no: str | None = Field(default=None, max_length=100, description="문서 번호 (훈령 번호 등)")
+    published_on: date | None = Field(default=None, description="게시일·발령일")
     text: str | None = Field(default=None, max_length=200000, description="규정 전문. '제N조(제목)' 단위로 나눈다")
     articles: list[ArticleIn] | None = Field(default=None, max_length=500, description="조문을 직접 줄 때")
 
@@ -40,6 +43,9 @@ class RegulationUpdate(BaseModel):
     version_label: str | None = Field(default=None, max_length=50)
     effective_on: date | None = None
     source_url: str | None = Field(default=None, max_length=1000)
+    issuer: str | None = Field(default=None, max_length=100, description="발행 기관")
+    doc_no: str | None = Field(default=None, max_length=100, description="문서 번호 (훈령 번호 등)")
+    published_on: date | None = Field(default=None, description="게시일·발령일")
     is_active: bool | None = None
     articles: list[ArticleIn] | None = Field(default=None, max_length=500,
                                              description="조문 전체를 바꾼다. 바꾸면 확인일이 지워진다")

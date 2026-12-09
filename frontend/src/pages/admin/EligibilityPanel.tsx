@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AiJudgeInfo, FitRule, ReviewCheck, EligibilityResult, EligibilityReview, Tone } from '../../api/navigator'
+import type { AiJudgeInfo, FitRule, ReviewCheck, EligibilityResult, EligibilityReview, Tone, RegulationSource } from '../../api/navigator'
 import { Card, docName } from '../../components/ui'
 import { fmtDay, fmtKrw } from '../navigator/components'
 
@@ -68,6 +68,7 @@ function ResultCard({ r, rule, defaultOpen }: { r: EligibilityResult; rule?: Fit
         <Headline label="선정 가능성(적합도)" value={fit.grade_label}
           tone={fit.grade == null ? 'muted' : fit.grade === '상' ? 'ok' : fit.grade === '중' ? 'warn' : 'bad'} />
       </div>
+      {fit.no_grade_reason && <div className="small muted" style={{ marginTop: 6 }}>적합도: {fit.no_grade_reason}</div>}
       {open && (
         <>
           <h4 style={{ marginTop: 16 }}>1. 신청할 수 있는가?</h4>
@@ -161,7 +162,18 @@ function CriteriaLine({ r }: { r: EligibilityResult }) {
   )
 }
 
-function RegulationBlock({ list }: { list: { ref: string; text: string; confirmed_at: string | null }[] }) {
+export function SourceLine({ s }: { s?: RegulationSource | null }) {
+  if (!s || !(s.issuer || s.url)) return null
+  return (
+    <div className="small muted">
+      출처: {[s.issuer, s.title + (s.doc_no ? `(${s.doc_no})` : ''), s.published_on ? `게시 ${fmtDay(s.published_on)}` : null]
+        .filter(Boolean).join(' · ')}
+      {s.url && <> · <a href={s.url} target="_blank" rel="noreferrer">원문</a></>}
+    </div>
+  )
+}
+
+function RegulationBlock({ list }: { list: { ref: string; text: string; confirmed_at: string | null; source?: RegulationSource | null }[] }) {
   if (!list.length) return null
   return (
     <>
@@ -170,6 +182,7 @@ function RegulationBlock({ list }: { list: { ref: string; text: string; confirme
         {list.map((g, i) => (
           <li key={i}>
             <strong>{g.ref}</strong>{g.confirmed_at ? ` · 확인 ${fmtDay(g.confirmed_at)}` : ' · 확인 전'}
+            <SourceLine s={g.source} />
             {g.text.length > 120
               ? <details><summary>{g.text.slice(0, 120)}…</summary>{g.text}</details>
               : <div className="muted">{g.text}</div>}
@@ -185,6 +198,7 @@ function Basis({ c }: { c: ReviewCheck }) {
     return (
       <span>
         {c.regulation_ref}
+        <SourceLine s={c.regulation_source} />
         {c.source_quote && <div className="muted" title={c.source_quote}>{c.source_quote.length > 80 ? `${c.source_quote.slice(0, 80)}…` : c.source_quote}</div>}
       </span>
     )

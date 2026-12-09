@@ -32,6 +32,7 @@ export function RegulationsPage() {
                     <span className="small muted">
                       {g.kind_label}{g.program_name ? ` · ${g.program_name}` : ''} · 조문 {g.article_count} · 참여제한 {g.limit_count}
                     </span>
+                    {g.source_label && <span className="small muted">출처: {g.source_label}</span>}
                     <span>
                       {g.confirmed_at
                         ? <span className="badge badge-ok">확인 {fmtDay(g.confirmed_at)}</span>
@@ -120,6 +121,7 @@ function NewRegulation({ onCreated, onCancel }: { onCreated: (id: number) => voi
   const programs = useAsync(routeRules, [])
   const [f, setF] = useState({
     title: '', kind: 'COMMON' as 'COMMON' | 'PROGRAM', program_id: '', version_label: '', effective_on: '', source_url: '', text: '',
+    issuer: '', doc_no: '', published_on: '',
   })
   const [arts, setArts] = useState<RegulationArticleIn[] | null>(null)
   const { busy, run } = useAction()
@@ -132,6 +134,7 @@ function NewRegulation({ onCreated, onCancel }: { onCreated: (id: number) => voi
         program_id: f.kind === 'PROGRAM' && f.program_id ? Number(f.program_id) : null,
         version_label: f.version_label.trim() || undefined, effective_on: f.effective_on || undefined,
         source_url: f.source_url.trim() || undefined,
+        issuer: f.issuer.trim() || undefined, doc_no: f.doc_no.trim() || undefined, published_on: f.published_on || undefined,
         ...(arts ? { articles: arts } : { text: f.text }),
       })
       onCreated(r.id)
@@ -159,6 +162,11 @@ function NewRegulation({ onCreated, onCancel }: { onCreated: (id: number) => voi
           )}
           <label>판 표시<input value={f.version_label} placeholder="예: 2026년 개정" onChange={(e) => setF({ ...f, version_label: e.target.value })} /></label>
           <label>시행일<input type="date" value={f.effective_on} onChange={(e) => setF({ ...f, effective_on: e.target.value })} /></label>
+        </div>
+        <div className="form-row">
+          <label>발행 기관<input value={f.issuer} placeholder="예: 방위사업청" onChange={(e) => setF({ ...f, issuer: e.target.value })} /></label>
+          <label>문서 번호<input value={f.doc_no} placeholder="예: 방위사업청훈령 제970호" onChange={(e) => setF({ ...f, doc_no: e.target.value })} /></label>
+          <label>게시일<input type="date" value={f.published_on} onChange={(e) => setF({ ...f, published_on: e.target.value })} /></label>
         </div>
         <label>원문 주소<input value={f.source_url} placeholder="https://" onChange={(e) => setF({ ...f, source_url: e.target.value })} /></label>
         <label>규정 전문<textarea required rows={12} value={f.text}
@@ -214,6 +222,12 @@ function Detail({ id, canEdit, onChanged, onDeleted }:
         <div className="small muted">
           {g.kind_label}{g.program_name ? ` · ${g.program_name}` : ''}
           {' · '}판 {g.version_label ?? '–'} · 시행일 {fmtDay(g.effective_on)} · 소관부서 {g.owner_dept_name ?? '–'}
+        </div>
+        <div className="small" style={{ marginTop: 4 }}>
+          출처: {g.issuer || g.source_url
+            ? <>{[g.issuer, g.title + (g.doc_no ? `(${g.doc_no})` : ''), g.published_on ? `게시 ${fmtDay(g.published_on)}` : null].filter(Boolean).join(' · ')}
+              {g.source_url && <> · <a href={g.source_url} target="_blank" rel="noreferrer">{g.source_url}</a></>}</>
+            : <span className="muted">출처 미기재</span>}
         </div>
         <div style={{ margin: '8px 0' }}>
           {g.confirmed_at

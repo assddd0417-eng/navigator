@@ -41,6 +41,7 @@ class Extraction:
     requirements: list[Suggestion] = field(default_factory=list)
     tech_needs: list[dict] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    eval_items: list[dict] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -213,11 +214,113 @@ def extract_rules(text: str, posted_on: date | None = None) -> Extraction:
     reqs = sorted(found.values(), key=lambda s: (not s.is_mandatory, list(RULE_MODELS).index(s.req_type_code)))
     reqs += extract_preferences(text)
     ex = Extraction("rules", fields=extract_fields(text, posted_on), requirements=reqs,
-                    tech_needs=extract_tech_needs(lines))
+                    tech_needs=extract_tech_needs(lines), eval_items=extract_eval_items(text))
+    if ex.eval_items and (total := sum(e["points"] for e in ex.eval_items)) != 100:
+        ex.warnings.append(f"평가항목 배점 합계가 {total:g}점. 원문 평가표와 대조 필요")
     for note in amount_notes(text):
         ex.warnings.append(f"지원 한도 예외가 있음. 한도 칸은 일반 금액으로 넣음: {note[:120]}")
     ex.warnings.append("규칙으로는 자주 나오는 조건만 찾음. 원문을 보고 빠진 조건은 직접 추가")
     return ex
+
+
+# ---------------------------------------------------------------------------
+# 평가표 (평가항목·배점)
+# ---------------------------------------------------------------------------
+_EVAL_HEAD = re.compile(r"평가\s*표|평가\s*항목|평가\s*기준|배점")
+_EVAL_END = re.compile(r"평점\s*계|합\s*계|총\s*점|우대\s*[·ㆍ]?\s*감점")
+_EVAL_KIND = [   # (이름·지표 낱말, kind, areas). 위에서부터 먼저 맞는 것
+    (r"목적|부합", "PURPOSE", []),
+    (r"수행\s*방안|수행\s*계획|추진\s*계획|개발\s*계획|사업화\s*계획|기대\s*효과|파급|컨설턴트|타당성|적정성",
+     "APPLICATION", []),
+    (r"재무|경영\s*상태|매출|부채", "CAPABILITY", ["BUSINESS"]),
+    (r"품질", "CAPABILITY", ["QUALITY"]),
+    (r"생산|양산|제조|설비", "CAPABILITY", ["PRODUCTION"]),
+    (r"수출|해외", "CAPABILITY", ["EXPORT"]),
+    (r"기술", "CAPABILITY", ["TECH"]),
+    (r"국방|방산|군\s*적용", "CAPABILITY", ["DEFENSE"]),
+]
+
+
+_NUM = re.compile(r"^[\d.,·%()]+$")
+_WORD = re.compile(r"^[가-힣]{2,6}$")
+
+
+def _eval_kind(name: str, detail: str) -> tuple[str, list[str]]:
+    for pat, kind, areas in _EVAL_KIND:
+        if re.search(pat, name):
+            if kind == "CAPABILITY" and areas == ["TECH"] and re.search(r"국방|방산|군", detail):
+                areas = ["TECH", "DEFENSE"]
+            return kind, list(areas)
+    for pat, kind, areas in _EVAL_KIND:   # 이름으로 못 정하면 지표 글로
+        if re.search(pat, detail):
+            return kind, list(areas)
+    return "APPLICATION", []
+
+
+def _eval_name(seg: str) -> tuple[str, str]:
+    """'(NN점)' 바로 앞 구간에서 항목 이름과 평가지표 글을 나눈다.
+
+    표가 글자로 풀리면 '재무상황 매출액증가율 3.0 2.4 (10점)' 처럼 이름·지표·점수 칸이 섞인다.
+    이름은 줄 첫머리나 점수 칸 바로 뒤에 오는 2~6자 낱말로 본다. '(NN점)' 바로 앞 낱말이 있으면 그것,
+    없으면 가장 뒤의 것. '수행방안 ... 의 적정성' 처럼 '의'로 이어지는 이름은 붙인다.
+    """
+    tail = re.sub(r"^[\s\-·•○◦▪*\d.)]+", "", seg.rsplit("\n", 1)[-1]).strip()
+    if "\n" in seg and re.fullmatch(r"[가-힣·ㆍ ]{2,15}", tail):   # '- 사업화 계획(30점)' 처럼 한 줄에 있는 경우
+        return tail, ""
+    lines = [ln.split() for ln in seg.split("\n")]
+    toks: list[tuple[str, bool]] = []   # (낱말, 줄 첫머리·점수 칸 뒤)
+    for ws in lines:
+        for k, w in enumerate(ws):
+            toks.append((w, k == 0))
+    cands: list[tuple[int, str]] = []
+    for k, (w, start) in enumerate(toks):
+        isolated = start or k == 0 or bool(_NUM.match(toks[k - 1][0]))
+        if w == "의" and isolated and k + 1 < len(toks) and _WORD.match(toks[k + 1][0]):
+            cands.append((k, "의 " + toks[k + 1][0]))
+        elif ((isolated or k == len(toks) - 1) and _WORD.match(w)
+              and not re.search(r"평가|항목|지표|탁월|우수|보통|미흡", w)):
+            cands.append((k, w))
+    if not cands:
+        return "", ""
+    last = len(toks) - 1
+    k, name = next(((k, n) for k, n in cands if k == last), cands[-1])
+    if name.startswith("의 "):
+        before = [n for kk, n in cands if kk < k and not n.startswith("의 ")]
+        name = before[-1] + "의 " + name[2:] if before else name[2:]
+    words = [w for w, _ in toks if not _NUM.match(w) and len(w) > 1 and w not in name.replace("의 ", " ").split()
+             and not re.fullmatch(r"평가항목|탁월|우수|보통|미흡|평점|배점", w)]
+    detail = re.sub(r"\s+", " ", " ".join(words)).strip(" ,")
+    return name.strip(), detail
+
+
+def extract_eval_items(text: str) -> list[dict]:
+    """공고문 평가표에서 평가항목·배점을 뽑는다. '평가표·평가항목·배점' 머리 뒤에서 '(NN점)' 을 찾고,
+    그 앞 구간에서 항목 이름을 고른다 (_eval_name). 항목이 2개 이상이고 배점 합이 100 이하일 때만 쓴다."""
+    text = text or ""
+    for head in _EVAL_HEAD.finditer(text):
+        end_m = _EVAL_END.search(text, head.end())
+        region = text[head.end():end_m.start() if end_m else head.end() + 4000][:4000]
+        marks = list(re.finditer(r"\(\s*(\d{1,3}(?:\.\d)?)\s*점\s*\)", region))
+        if len(marks) < 2:
+            continue
+        heads = [h for h in _EVAL_HEAD.finditer(region, 0, marks[0].start())]
+        items, prev = [], (heads[-1].end() if heads else 0)   # 표 머리 바로 뒤부터
+        for m in marks:
+            name, detail = _eval_name(region[prev:m.start()])
+            prev = m.end()
+            after = re.split(r"\s\d", region[m.end():m.end() + 80], maxsplit=1)[0]   # 이름 칸 옆 첫 지표
+            if name:
+                items.append((name, float(m.group(1)), detail, after))
+        if len(items) < 2 or sum(x[1] for x in items) > 100:
+            continue
+        out = []
+        for k, (name, pts, detail, after) in enumerate(items):
+            kind, areas = _eval_kind(name, f"{detail} {after}")
+            quote = f"{name}({pts:g}점)" + (f": {detail}" if detail else "")
+            out.append({"name": name[:50], "points": pts, "kind": kind, "areas": areas,
+                        "source_quote": quote[:300], "sort_order": k})
+        return out
+    return []
 
 
 _TECH_HEAD = re.compile(r"요구\s*기술|개발\s*(?:대상\s*)?기술|대상\s*기술")
