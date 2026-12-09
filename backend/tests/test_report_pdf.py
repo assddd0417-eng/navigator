@@ -64,7 +64,9 @@ async def test_staff_pdf_matches_screen(client, consult):
 
     r = await client.get(f"/navigator/consult/consultations/{cid}/report.pdf", headers=as_user(1))
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
-    assert unquote(r.headers["content-disposition"].split("UTF-8''")[1]).startswith(f"상담결과서_{NAME}_")
+    fname = unquote(r.headers["content-disposition"].split("UTF-8''")[1])
+    assert re.fullmatch(rf"상담결과서_{re.escape(NAME)}_\d{{8}}\.pdf", fname), fname
+    assert all(ch not in r.headers["content-disposition"].split("UTF-8''")[1] for ch in "()")
     text = _flat(_text(r.content))
     assert _flat(f"{NAME} 상담결과서") in text and _flat(c["task_label"]) in text and "검토중" in text
     for s in c["report"]:                         # 결과서 항목 제목·문장이 화면과 같다 (점수 병기 그대로)
@@ -88,6 +90,7 @@ async def test_company_pdf_matches_company_view(client, consult):
                 if x["id"] == cid)
     r = await client.get(f"/navigator/manage/consultations/{cid}/report.pdf", headers=h)
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert re.fullmatch(r"상담결과서_.+_\d{8}\.pdf", unquote(r.headers["content-disposition"].split("UTF-8''")[1]))
     text = _flat(_text(r.content))
     assert _flat(f"{view['task_label']} 상담 결과") in text and _flat(f"상태유형 {view['state_label']}") in text
     for s in view["report"]:

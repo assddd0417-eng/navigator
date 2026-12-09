@@ -1080,7 +1080,7 @@ export interface MyConsultation {
 }
 export interface MyConsultRequest { id: number; concern: string; interest: string | null; status: RequestStatus; status_label: string; created_at: string }
 export const downloadMyConsultationPdf = (token: string, id: number) =>
-  downloadFile(`/navigator/manage/consultations/${id}/report.pdf`, '상담결과.pdf', manage(token))
+  downloadFile(`/navigator/manage/consultations/${id}/report.pdf`, '상담결과서.pdf', manage(token))
 export const getMyConsultations = (token: string) =>
   api<{ consultations: MyConsultation[]; requests: MyConsultRequest[] }>('/navigator/manage/consultations', manage(token))
 export const createMyConsultRequest = (token: string, body: ConsultRequestBody) =>

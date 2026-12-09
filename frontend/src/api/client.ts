@@ -181,7 +181,9 @@ export async function downloadFile(path: string, fallbackName: string,
   }
   const cd = res.headers.get('Content-Disposition') ?? ''
   const m = /filename\*=UTF-8''([^;]+)/i.exec(cd)
-  const name = m ? decodeURIComponent(m[1]) : fallbackName
+  let name = m ? decodeURIComponent(m[1].trim().replace(/^"|"$/g, '')) : fallbackName
+  const ext = fallbackName.match(/\.[a-z0-9]+$/i)?.[0]
+  if (ext && !name.toLowerCase().endsWith(ext.toLowerCase())) name += ext
   const blobUrl = URL.createObjectURL(await res.blob())
   const a = document.createElement('a')
   a.href = blobUrl
@@ -189,5 +191,6 @@ export async function downloadFile(path: string, fallbackName: string,
   document.body.appendChild(a)
   a.click()
   a.remove()
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+  // Edge 는 저장 확인 창을 띄운 뒤에 blob 을 읽는다. 먼저 해제하면 파일 이름이 UUID 로 바뀌므로 넉넉히 둔다.
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
 }
