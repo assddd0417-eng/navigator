@@ -24,7 +24,7 @@ export function EligibilityPanel({ data }: { data: EligibilityReview }) {
         </div>
         {data.concern && <p className="small muted" style={{ marginTop: 10 }}>상담 내용: {data.concern}</p>}
       </Card>
-      {!data.results.length && <Card><p className="muted">검토할 공고가 없습니다.</p></Card>}
+      {!data.results.length && <Card><p className="muted">검토할 공고가 없음</p></Card>}
       {list.map((r, i) => <ResultCard key={r.announcement_id} r={r} rule={data.fit_rule} defaultOpen={i === 0} />)}
       {data.results.length > SHOW_FIRST && (
         <button className="btn" onClick={() => setAll(!all)}>

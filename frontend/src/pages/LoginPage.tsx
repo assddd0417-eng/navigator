@@ -28,8 +28,8 @@ export function LoginPage() {
     } catch (e) {
       toast.show({
         kind: 'error',
-        title: '로그인할 수 없습니다',
-        message: e instanceof Error ? e.message : '서버에서 사용자를 확인하지 못했습니다.',
+        title: '로그인할 수 없음',
+        message: e instanceof Error ? e.message : '서버에서 사용자를 확인하지 못함',
       })
     } finally {
       setPending(null)
@@ -41,8 +41,8 @@ export function LoginPage() {
       <div className="login-head">
         <span className="brand-mark brand-mark-lg">AX</span>
         <h1>Navigator</h1>
-        <p>AI 기반 방산기업 성장경로 서비스의 담당자 화면입니다. 맡은 역할을 고르세요.</p>
-        {from && from !== '/login' && <p className="notice small">로그인하면 보려던 화면으로 바로 이동합니다.</p>}
+        <p>AI 기반 방산기업 성장경로 서비스의 담당자 화면임. 맡은 역할 선택</p>
+        {from && from !== '/login' && <p className="notice small">로그인하면 보려던 화면으로 바로 이동함</p>}
       </div>
 
       <div className="login-group">
@@ -66,7 +66,7 @@ export function LoginPage() {
         </div>
       </div>
       <p className="login-note">
-        시연용 화면입니다. 실제 운영에서는 기관 통합로그인으로 들어옵니다.
+        시연용 화면임. 실제 운영에서는 기관 통합로그인으로 들어옴
         <br /><Link to="/navigator">기업 화면으로 가기</Link>
       </p>
     </div>

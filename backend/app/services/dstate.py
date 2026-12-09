@@ -233,7 +233,7 @@ def summary_text(name: str, total: int, st_label: str, scores: dict[str, int],
     if scores[top] >= 50:
         s += f"강점 영역은 {AREA_KO[top]}({scores[top]}점)이고, "
     s += (f"상대적으로 낮은 영역은 {AREA_KO[low1]}({scores[low1]}점), {AREA_KO[low2]}({scores[low2]}점)임. "
-          f"우선 보완과제는 {AREA_TASK[low1]}, 다음 보완과제는 {AREA_TASK[low2]}임.")
+          f"우선 보완과제는 {AREA_TASK[low1]}, 다음 보완과제는 {AREA_TASK[low2]}임")
     return s
 
 
@@ -280,7 +280,7 @@ async def update_variable(conn: AsyncConnection, code: str, data: dict, user_id:
             raise ValueError(f"없는 선택지: {', '.join(bad)}")
         options = [{**o, "label": data["option_labels"].get(o["code"]) or o["label"]} for o in options]
     if cur["value_type"] == "PROFILE" and data.get("question"):
-        raise ValueError("회사 정보에서 읽는 변수에는 보완 질문을 두지 않습니다")
+        raise ValueError("회사 정보에서 읽는 변수에는 보완 질문을 두지 않음")
     await conn.execute(
         """UPDATE ax.dstate_variable SET name_ko = %s, definition = %s, source_desc = %s, question = %s,
                   options = %s, updated_at = now(), updated_by = %s WHERE code = %s""",
@@ -400,18 +400,18 @@ def validate_value(defn: dict, value: Any) -> Any:
     """보완 답변 형식 확인. 틀리면 ValueError."""
     code, vt = defn["code"], defn["value_type"]
     if vt == "PROFILE":
-        raise ValueError(f"{defn['name_ko']}은(는) 회사 정보에서 고칩니다")
+        raise ValueError(f"{defn['name_ko']}은(는) 회사 정보에서 고침")
     if vt == "LEVEL":
         allowed = [o["code"] for o in defn["options"]]
         if value not in allowed:
-            raise ValueError(f"{defn['name_ko']}: {', '.join(o.get('label', o['code']) for o in defn['options'])} 중에서 골라 주세요")
+            raise ValueError(f"{defn['name_ko']}: {', '.join(o.get('label', o['code']) for o in defn['options'])} 중 하나 선택")
         return value
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError(f"{defn['name_ko']}: 소수점 없는 숫자로 적어 주세요")
+        raise ValueError(f"{defn['name_ko']}: 소수점 없는 숫자로 입력")
     if code == "TRL" and not 1 <= value <= 9:
-        raise ValueError("기술성숙도(TRL)는 1~9 사이로 적어 주세요")
+        raise ValueError("기술성숙도(TRL)는 1~9 사이로 입력")
     if value < 0:
-        raise ValueError(f"{defn['name_ko']}: 0 이상으로 적어 주세요")
+        raise ValueError(f"{defn['name_ko']}: 0 이상으로 입력")
     return value
 
 

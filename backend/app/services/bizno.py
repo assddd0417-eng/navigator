@@ -11,9 +11,9 @@ class InvalidBizNo(ValueError):
 def normalize(raw: str) -> str:
     digits = re.sub(r"[\s-]", "", raw or "")
     if not re.fullmatch(r"\d{10}", digits):
-        raise InvalidBizNo("사업자번호는 숫자 10자리입니다 (예: 123-45-67890)")
+        raise InvalidBizNo("사업자번호는 숫자 10자리임 (예: 123-45-67890)")
     if not checksum_ok(digits):
-        raise InvalidBizNo("없는 사업자등록번호입니다. 숫자를 다시 확인해 주세요")
+        raise InvalidBizNo("없는 사업자등록번호임. 숫자 다시 확인 필요")
     return digits
 
 

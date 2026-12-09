@@ -93,7 +93,7 @@ async def get_regulation(reg_id: int, user: CurrentUser = Depends(require_roles(
 async def create(body: RegulationIn, user: CurrentUser = Depends(require_roles(*governance.CRITERIA)),
                  rid: str = Depends(request_id)):
     if not body.text and not body.articles:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "규정 전문(text)이나 조문(articles)이 필요합니다")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "규정 전문(text)이나 조문(articles)이 필요함")
     async with transaction(user.id, rid) as conn:
         data = body.model_dump()
         data["articles"] = _articles(body.articles)
@@ -110,7 +110,7 @@ async def update(reg_id: int, body: RegulationUpdate, user: CurrentUser = Depend
         data = body.model_dump(exclude_unset=True)
         if "articles" in data:
             if not body.articles:
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "조문이 없습니다")
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "조문이 없음")
             data["articles"] = _articles(body.articles)
         try:
             return await regulation.update(conn, reg_id, data)

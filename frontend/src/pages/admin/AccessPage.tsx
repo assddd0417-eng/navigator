@@ -10,13 +10,13 @@ export function AccessPage() {
   const [orgId, setOrgId] = useState<number | null>(null)
   return (
     <>
-      <PageHeader title="기업정보 열람 권한" subtitle="기업별로 정보를 볼 수 있는 담당 부서를 정합니다." />
+      <PageHeader title="기업정보 열람 권한" subtitle="기업별로 정보를 볼 수 있는 담당 부서를 정함" />
       <div className="grid-side">
         <Card title="기업 선택">
           <form className="form-row" style={{ marginBottom: 10 }} onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()) }}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="상호 또는 사업자번호" aria-label="기업 검색" />
           </form>
-          {companies.loading ? <div className="page-loading">불러오는 중…</div> : !companies.data?.length ? <Empty>기업이 없습니다.</Empty> : (
+          {companies.loading ? <div className="page-loading">불러오는 중…</div> : !companies.data?.length ? <Empty>기업이 없음</Empty> : (
             <ul className="select-list">
               {companies.data.map((c) => (
                 <li key={c.organization_id}>
@@ -29,7 +29,7 @@ export function AccessPage() {
             </ul>
           )}
         </Card>
-        {orgId == null ? <Card><Empty>왼쪽에서 기업을 고르세요.</Empty></Card> : <AccessEditor key={orgId} orgId={orgId} />}
+        {orgId == null ? <Card><Empty>왼쪽에서 기업 선택</Empty></Card> : <AccessEditor key={orgId} orgId={orgId} />}
       </div>
     </>
   )
@@ -49,16 +49,16 @@ function AccessEditor({ orgId }: { orgId: number }) {
 
   const save = () => run(async () => {
     apply(await saveCompanyAccess(orgId, picked))
-    toast.show({ kind: 'success', title: '열람 권한을 저장했습니다' })
+    toast.show({ kind: 'success', title: '열람 권한을 저장함' })
   })
 
   return (
     <Card title="열람 가능 부서" actions={
       <button className="btn btn-primary" disabled={busy || !data} onClick={() => void save()}>{busy ? '저장 중…' : '저장'}</button>
     }>
-      {!data ? <div className="page-loading">{failed ? '불러오지 못했습니다.' : '불러오는 중…'}</div> : (
+      {!data ? <div className="page-loading">{failed ? '불러오지 못함' : '불러오는 중…'}</div> : (
         <div className="stack">
-          <p className="small muted">부서를 지정하면 그 부서와 AX 주관부서만 기업정보를 보고 상담할 수 있습니다. 비우면 모든 담당 부서가 봅니다.</p>
+          <p className="small muted">부서를 지정하면 그 부서와 AX 주관부서만 기업정보를 보고 상담할 수 있음. 비우면 모든 담당 부서가 봄</p>
           <div className="form">
             {data.departments.map((d) => (
               <label key={d.id} className="check">

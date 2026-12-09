@@ -32,13 +32,13 @@ def _verdicts(raw: str | None) -> tuple[str, ...] | None:
     vs = tuple(v.strip().upper() for v in raw.split(",") if v.strip())
     bad = [v for v in vs if v not in VERDICTS]
     if bad:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"verdict 는 {', '.join(VERDICTS)} 중에서 고르세요")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"verdict 는 {', '.join(VERDICTS)} 중 하나")
     return vs
 
 
 async def _guard_org(conn, user: CurrentUser, org_id: int) -> None:
     if not await governance.can_view(conn, user, org_id):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "이 기업정보를 볼 권한이 없습니다")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "이 기업정보를 볼 권한이 없음")
 
 
 async def _visible(conn, user: CurrentUser, res: dict) -> dict:
@@ -124,7 +124,7 @@ async def public_matches(business_reg_no: str, rid: str = Depends(request_id)):
     async with transaction(None, rid) as conn:
         found = await find_by_bizno(conn, bizno)
         if not found or not found["has_profile"] or found["org_type"] != "COMPANY":
-            raise HTTPException(status.HTTP_404_NOT_FOUND, f"사업자번호 {format_bizno(bizno)} 로 등록된 기업이 없습니다")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"사업자번호 {format_bizno(bizno)} 로 등록된 기업이 없음")
         run_id = await _company_run(conn, found["organization_id"], False, False, "PUBLIC")
         return await run_results(conn, run_id, public=True)
 
@@ -189,10 +189,10 @@ async def answer_questions(body: AnswersIn, link: dict = Depends(manage_link), r
                 raise NotFound("자격요건", a.requirement_id)
             if req["req_type_code"] == "TRL":
                 if isinstance(a.value, bool) or not 1 <= a.value <= 9:
-                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "TRL 은 1~9 사이 숫자로 답해 주세요")
+                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "TRL 은 1~9 사이 숫자로 입력")
             elif not isinstance(a.value, bool):
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                                    f"자격요건 {a.requirement_id} 은 예(true)/아니오(false)로 답해 주세요")
+                                    f"자격요건 {a.requirement_id} 은 예(true)/아니오(false)로 입력")
             await conn.execute(
                 """INSERT INTO ax.eligibility_answer (organization_id, requirement_id, answer, answered_via)
                    VALUES (%s, %s, jsonb_build_object('value', %s::jsonb), 'COMPANY_LINK')

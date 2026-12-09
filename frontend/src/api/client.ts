@@ -35,17 +35,17 @@ const FIELD_KO: Record<string, string> = {
 function issueText(d: ValidationIssue): string {
   const c = d.ctx ?? {}
   switch (d.type) {
-    case 'string_too_long': return `${c.max_length}자 이하로 적어 주세요`
-    case 'string_too_short': return Number(c.min_length) <= 1 ? '비어 있습니다' : `${c.min_length}자 이상 적어 주세요`
-    case 'missing': return '꼭 넣어야 합니다'
-    case 'greater_than_equal': return `${c.ge} 이상이어야 합니다`
-    case 'greater_than': return `${c.gt}보다 커야 합니다`
-    case 'less_than_equal': return `${c.le} 이하여야 합니다`
-    case 'less_than': return `${c.lt}보다 작아야 합니다`
-    case 'int_parsing': case 'int_type': case 'float_parsing': case 'float_type': return '숫자로 적어 주세요'
-    case 'date_parsing': case 'date_from_datetime_parsing': case 'date_type': return '날짜 형식이 아닙니다'
-    case 'literal_error': case 'enum': return '고를 수 있는 값이 아닙니다'
-    case 'string_pattern_mismatch': return '형식이 맞지 않습니다'
+    case 'string_too_long': return `${c.max_length}자 이하로 입력`
+    case 'string_too_short': return Number(c.min_length) <= 1 ? '비어 있음' : `${c.min_length}자 이상 입력`
+    case 'missing': return '꼭 넣어야 함'
+    case 'greater_than_equal': return `${c.ge} 이상이어야 함`
+    case 'greater_than': return `${c.gt}보다 커야 함`
+    case 'less_than_equal': return `${c.le} 이하여야 함`
+    case 'less_than': return `${c.lt}보다 작아야 함`
+    case 'int_parsing': case 'int_type': case 'float_parsing': case 'float_type': return '숫자로 입력'
+    case 'date_parsing': case 'date_from_datetime_parsing': case 'date_type': return '날짜 형식이 아님'
+    case 'literal_error': case 'enum': return '고를 수 있는 값이 아님'
+    case 'string_pattern_mismatch': return '형식이 맞지 않음'
     default: return d.msg.replace(/^Value error, /, '')
   }
 }
@@ -126,7 +126,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
       body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
     })
   } catch {
-    throw emit(new ApiError(0, '백엔드 서버에 연결할 수 없습니다. 서버가 실행 중인지 확인하세요.',
+    throw emit(new ApiError(0, '백엔드 서버에 연결할 수 없음. 서버 실행 여부 확인 필요',
       'network', null, method, path), opts.silent)
   }
 
@@ -172,7 +172,7 @@ export async function downloadFile(path: string, fallbackName: string,
   try {
     res = await fetch(url, { headers })
   } catch {
-    throw emit(new ApiError(0, '백엔드 서버에 연결할 수 없습니다. 서버가 실행 중인지 확인하세요.', 'network', null, 'GET', path))
+    throw emit(new ApiError(0, '백엔드 서버에 연결할 수 없음. 서버 실행 여부 확인 필요', 'network', null, 'GET', path))
   }
   if (!res.ok) {
     const body = (safeJson(await res.text()) ?? {}) as { detail?: unknown; kind?: string }

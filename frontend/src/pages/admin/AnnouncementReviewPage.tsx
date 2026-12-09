@@ -9,7 +9,7 @@ import { Card, Empty, fmtDate, PageHeader, useAction, useAsync } from '../../com
 import { fmtDay, fmtKrw } from '../navigator/components'
 
 const TABS: ['PENDING' | 'DONE', string][] = [['PENDING', '확인 전'], ['DONE', '확인 완료']]
-const KIND_LABELS: Record<string, string> = { EXTERNAL: '홈페이지 수집', PDF: '공고문 업로드', MANUAL: '직접 입력' }
+const KIND_LABELS: Record<string, string> = { EXTERNAL: '홈페이지 수집', PDF: '공고문 올리기', MANUAL: '직접 입력' }
 
 interface Row extends ReqDraft { ruleText: string; ruleError?: string }
 
@@ -45,7 +45,7 @@ export function AnnouncementReviewPage() {
   return (
     <>
       <PageHeader title="공고 등록·조건 확인"
-        subtitle="수집하거나 붙여 넣은 공고문에서 지원 조건을 뽑고, 원문과 대조해 확인한 뒤 공개합니다. 공개한 공고만 기업 추천에 쓰입니다." />
+        subtitle="수집하거나 붙여 넣은 공고문에서 지원 조건을 뽑고, 원문과 대조해 확인한 뒤 공개함. 공개한 공고만 기업 추천에 쓰임" />
       <div className="grid-side">
         <Card title="공고" actions={canEdit && (
           <button className="btn btn-sm" onClick={() => { setAdding(true); setSelected(null) }}>직접 등록</button>
@@ -56,7 +56,7 @@ export function AnnouncementReviewPage() {
             ))}
           </div>
           {anns.loading ? <div className="page-loading">불러오는 중…</div> : !anns.data?.length ? (
-            <Empty>{tab === 'PENDING' ? '확인할 공고가 없습니다.' : '확인한 공고가 없습니다.'}</Empty>
+            <Empty>{tab === 'PENDING' ? '확인할 공고가 없음' : '확인한 공고가 없음'}</Empty>
           ) : (
             <ul className="select-list">
               {anns.data.map((a) => (
@@ -98,7 +98,7 @@ function NewAnnouncement({ onCreated, onCancel }: { onCreated: (id: number) => v
           title: f.title.trim() || undefined, agency_name: f.agency_name.trim(),
           announcement_no: f.announcement_no.trim() || `UP-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`,
         })
-        if (r.warnings?.length) toast.show({ kind: 'info', title: '공고문을 올렸습니다', message: r.warnings.join('\n') })
+        if (r.warnings?.length) toast.show({ kind: 'info', title: '공고문 올림', message: r.warnings.join('\n') })
         onCreated(r.id)
         return
       }
@@ -112,12 +112,12 @@ function NewAnnouncement({ onCreated, onCancel }: { onCreated: (id: number) => v
   }
   return (
     <Card title="공고 직접 등록">
-      <p className="small muted">홈페이지에 없는 공고는 공고문 파일을 올리거나 본문을 붙여 넣습니다. 작성 중으로 저장되고, 조건은 다음 화면에서 뽑습니다.</p>
+      <p className="small muted">홈페이지에 없는 공고는 공고문 파일을 올리거나 본문을 붙여 넣음. 작성 중으로 저장되고, 조건은 다음 화면에서 뽑음</p>
       <form className="form" onSubmit={submit}>
         <label>공고문 파일 (PDF·TXT, 선택)
           <input type="file" accept=".pdf,.txt,.md" aria-label="공고문 파일"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <span className="small muted">한글(HWP) 파일은 PDF로 저장해 올리거나 본문을 붙여 넣으세요. 스캔본은 글자를 읽지 못합니다.</span>
+          <span className="small muted">한글(HWP) 파일은 PDF로 저장해 올리거나 본문 붙여 넣기. 스캔본은 글자를 읽지 못함</span>
         </label>
         <label>제목{file && ' (비우면 파일 이름)'}<input required={!file} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <div className="form-row">
@@ -127,7 +127,7 @@ function NewAnnouncement({ onCreated, onCancel }: { onCreated: (id: number) => v
         </div>
         <label>원문 주소<input value={f.source_url} placeholder="https://" onChange={(e) => setF({ ...f, source_url: e.target.value })} /></label>
         {!file && <label>공고문 본문<textarea required minLength={20} rows={14} value={f.body_text}
-          placeholder="한글 파일에서 전체 선택해 복사한 내용을 붙여 넣으세요"
+          placeholder="한글 파일에서 전체 선택해 복사한 내용 붙여 넣기"
           onChange={(e) => setF({ ...f, body_text: e.target.value })} /></label>}
         <div className="form-foot">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>취소</button>
@@ -183,19 +183,19 @@ function Review({ annId, canEdit, onSaved }: { annId: number; canEdit: boolean; 
           source_quote: r.source_quote, origin: r.origin ?? 'MANUAL',
           bonus_points: r.is_mandatory ? null : r.bonus_points ?? null }
       } catch {
-        bad = true; setRow(i, { ruleError: '규칙 형식이 JSON 이 아닙니다' })
+        bad = true; setRow(i, { ruleError: '규칙 형식이 JSON 이 아님' })
         return r
       }
     })
     if (bad) return
-    if (reqs.some((r) => !r.description)) { setMsg('조건 문장이 빈 줄이 있습니다.'); return }
+    if (reqs.some((r) => !r.description)) { setMsg('조건 문장이 빈 줄이 있음'); return }
     if (evals?.some((e) => !e.name.trim() || (e.kind === 'CAPABILITY' && !e.areas.length))) {
-      setMsg('평가항목의 이름을 쓰고, 역량 항목은 영역을 하나 이상 고르세요.'); return
+      setMsg('평가항목의 이름을 쓰고, 역량 항목은 영역 하나 이상 선택'); return
     }
     void run(async () => {
       await saveReview(annId, { fields: clean({ ...fields, submit_documents: (fields.submit_documents ?? []).filter((d) => d.name.trim()) }),
         requirements: reqs, eval_items: evals ?? undefined, tech_needs: techs.filter((t) => t.tech_name.trim()), confirm: true, publish })
-      setMsg(publish ? '확인하고 공개했습니다. 이제 기업 추천과 알림에 쓰입니다.' : '확인 완료로 저장했습니다.')
+      setMsg(publish ? '확인하고 공개함. 이제 기업 추천과 알림에 쓰임' : '확인 완료로 저장함')
       ann.reload(); onSaved()
     })
   }
@@ -225,7 +225,7 @@ function Review({ annId, canEdit, onSaved }: { annId: number; canEdit: boolean; 
         )}>
           {ex && (
             <p className="small muted">
-              {ex.extractor === 'rules' ? '규칙으로 뽑은 후보입니다.' : 'AI 가 뽑은 후보입니다.'} 원문과 대조해 고치고 저장하세요.
+              {ex.extractor === 'rules' ? '규칙으로 뽑은 후보임' : 'AI 가 뽑은 후보임'} 원문과 대조해 고친 뒤 저장
             </p>
           )}
           {ex?.warnings.map((w) => <div key={w} className="notice small" style={{ marginBottom: 6 }}>{w}</div>)}
@@ -268,7 +268,7 @@ function Review({ annId, canEdit, onSaved }: { annId: number; canEdit: boolean; 
             onClick={() => setFields({ ...fields, submit_documents: [...(fields.submit_documents ?? []), { name: '', required: true }] })}>서류 추가</button>
 
           <h4 style={{ margin: '16px 0 6px' }}>평가항목·배점 (합계 {(evals ?? []).reduce((n, e) => n + (Number(e.points) || 0), 0)}점)</h4>
-          <p className="small muted">평가항목은 기업 상담의 적합도(상·중·하) 계산에 씁니다.</p>
+          <p className="small muted">평가항목은 기업 상담의 적합도(상·중·하) 계산에 씀</p>
           <div className="stack" style={{ gap: 10 }}>
             {(evals ?? []).map((e, i) => {
               const setEv = (patch: Partial<EvalItem>) => setEvals((xs) => (xs ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)))
@@ -301,7 +301,7 @@ function Review({ annId, canEdit, onSaved }: { annId: number; canEdit: boolean; 
             onClick={() => setEvals((xs) => [...(xs ?? []), { name: '', points: 10, kind: 'CAPABILITY', areas: [] }])}>평가항목 추가</button>}
 
           <h4 style={{ margin: '16px 0 6px' }}>지원 조건 {rows.length}개 (필수 {rows.filter((r) => r.is_mandatory).length})</h4>
-          {!rows.length && <Empty>아직 조건이 없습니다. ‘조건 뽑기’를 누르거나 직접 추가하세요.</Empty>}
+          {!rows.length && <Empty>아직 조건이 없음. ‘조건 뽑기’를 누르거나 직접 추가</Empty>}
           <div className="stack" style={{ gap: 10 }}>
             {rows.map((r, i) => (
               <div key={i} className="req-edit">
@@ -382,7 +382,7 @@ function Review({ annId, canEdit, onSaved }: { annId: number; canEdit: boolean; 
             <div className="form-foot" style={{ marginTop: 16 }}>
               <button className="btn" disabled={busy} onClick={() => save(false)}>확인 완료로 저장</button>
               <button className="btn btn-primary" disabled={busy || !rows.length}
-                title={rows.length ? '저장하고 공개합니다. 알림을 신청한 기업에 알립니다.' : '조건이 있어야 공개할 수 있습니다'}
+                title={rows.length ? '저장하고 공개함. 알림을 신청한 기업에 알림' : '조건이 있어야 공개할 수 있음'}
                 onClick={() => save(true)}>
                 {a.status === 'PUBLISHED' ? '저장 (공개 중)' : '확인하고 공개'}
               </button>
@@ -396,7 +396,7 @@ function Review({ annId, canEdit, onSaved }: { annId: number; canEdit: boolean; 
 
 function SourceView({ src, loading }: { src: AnnSource | null; loading: boolean }) {
   if (loading) return <div className="page-loading">불러오는 중…</div>
-  if (!src) return <Empty>원문을 불러오지 못했습니다.</Empty>
+  if (!src) return <Empty>원문을 불러오지 못함</Empty>
   return (
     <div className="stack" style={{ gap: 10 }}>
       {src.body_text && (
@@ -417,7 +417,7 @@ function SourceView({ src, loading }: { src: AnnSource | null; loading: boolean 
             : t.source_url && <a className="small" href={t.source_url} target="_blank" rel="noreferrer">파일 받기</a>}
         </details>
       ))}
-      {!src.body_text && !src.attachments.length && <Empty>공고문 글자가 없습니다.</Empty>}
+      {!src.body_text && !src.attachments.length && <Empty>공고문 글자가 없음</Empty>}
     </div>
   )
 }

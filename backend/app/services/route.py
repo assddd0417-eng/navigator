@@ -17,7 +17,7 @@ from collections import defaultdict
 from psycopg import AsyncConnection
 from psycopg.types.json import Jsonb
 
-from app.services import dstate, eligibility_review
+from app.services import dstate, eligibility_review, support_import
 from app.services.eligibility import SUPPORT_DONE, _norm
 
 STATE_STAGE = {"FOUNDATION": "ENTRY", "DEFENSE_ENTRY": "ENTRY", "TECH_TRANSITION": "TECH_DEV",
@@ -27,7 +27,7 @@ READY_KO = {"IMMEDIATE": "즉시 신청", "AFTER_FIX": "보완 후 신청", "PRE
 READY_ORDER = {"IMMEDIATE": 0, "AFTER_FIX": 1, "PREPARE": 2}
 PER_STAGE = 2
 SIMILAR_K = 12
-NOTICE = "추천 경로는 상담 참고자료이며 사업 선정·지원을 보장하지 않습니다."
+NOTICE = "추천 경로는 상담 참고자료이며 사업 선정·지원을 보장하지 않음"
 
 
 async def stages(conn: AsyncConnection) -> list[dict]:
@@ -86,7 +86,7 @@ def took_program(history: list[dict], program: dict) -> dict | None:
 async def similar_companies(conn: AsyncConnection, org_id: int, scores: dict[str, int],
                             k: int = SIMILAR_K) -> list[dict]:
     rows = await (await conn.execute(
-        """SELECT o.id FROM ax.organization o JOIN ax.company_profile cp ON cp.organization_id = o.id
+        """SELECT o.id, o.name FROM ax.organization o JOIN ax.company_profile cp ON cp.organization_id = o.id
             WHERE o.is_active AND o.org_type = 'COMPANY' AND o.id <> %s""", (org_id,))).fetchall()
     out = []
     for r in rows:
@@ -95,7 +95,8 @@ async def similar_companies(conn: AsyncConnection, org_id: int, scores: dict[str
             continue
         s = {a: v["score"] for a, v in dstate.area_scores(inp).items()}
         dist = math.sqrt(sum((s[a] - scores[a]) ** 2 for a in scores))
-        out.append({"organization_id": r["id"], "distance": dist, "scores": s})
+        out.append({"organization_id": r["id"], "distance": dist, "scores": s,
+                    "virtual": support_import.is_virtual(r["name"])})
     return sorted(out, key=lambda x: (x["distance"], x["organization_id"]))[:k]
 
 
@@ -147,6 +148,9 @@ async def build(conn: AsyncConnection, org_id: int, *, concern: str | None = Non
     history = await _support(conn)
     mine = history.get(org_id, [])
     similar = await similar_companies(conn, org_id, scores)
+    n_virtual = sum(x["virtual"] for x in similar)
+    sample = {"total": len(similar), "virtual": n_virtual,
+              "label": support_import.sample_label(len(similar), n_virtual)}
 
     steps, not_recommended = [], []
     prev_programs: list[dict] = []
@@ -208,7 +212,7 @@ async def build(conn: AsyncConnection, org_id: int, *, concern: str | None = Non
             "order": idx + 1, "horizon": HORIZONS[idx], "stage": st["code"], "stage_label": st["name_ko"],
             "goal": st["goal"], "is_current": idx == 0,
             "programs": picked, "other_programs": others,
-            "tasks": tasks, "basis": _stage_basis(st, picked, scores, diagnosis, idx),
+            "tasks": tasks, "basis": _stage_basis(st, picked, scores, diagnosis, idx, sample),
         })
         prev_programs = [{"id": c["program_id"], "name": c["name"]} for c in picked] or prev_programs
     return {
@@ -219,6 +223,7 @@ async def build(conn: AsyncConnection, org_id: int, *, concern: str | None = Non
         "current_stage": current,
         "steps": steps, "not_recommended": not_recommended,
         "similar_count": len(similar),
+        "similar_sample": sample,
         "summary": summary_text(diagnosis, steps),
         "notice": NOTICE,
     }
@@ -248,7 +253,8 @@ def _stage_tasks(st: dict, picked: list[dict], scores: dict[str, int]) -> list[s
     return tasks[:3]
 
 
-def _stage_basis(st: dict, picked: list[dict], scores: dict[str, int], diagnosis: dict, idx: int) -> str:
+def _stage_basis(st: dict, picked: list[dict], scores: dict[str, int], diagnosis: dict, idx: int,
+                 sample: dict | None = None) -> str:
     bits = []
     weak = diagnosis["weakest_area"]
     if idx == 0 and weak in st["areas"]:
@@ -258,7 +264,8 @@ def _stage_basis(st: dict, picked: list[dict], scores: dict[str, int], diagnosis
     if picked:
         sim = picked[0]["similar"]
         if sim["total"]:
-            bits.append(f"유사 기업 {sim['count']}/{sim['total']}개사가 {picked[0]['name']} 참여")
+            note = f" ({sample['label']})" if sample and sample["virtual"] else ""
+            bits.append(f"유사 기업 {sim['count']}/{sim['total']}개사가 {picked[0]['name']} 참여{note}")
         if sim["avg_gap_years"] is not None and idx > 0:
             bits.append(f"이전 단계 사업 후 평균 {sim['avg_gap_years']}년")
     return " · ".join(bits)
@@ -275,8 +282,8 @@ def summary_text(diagnosis: dict, steps: list[dict]) -> str:
         when = st["horizon"].split(" ·")[0]
         parts.append(f"{when}에는 {names + ' 참여로' if names else '준비과제 수행으로'} {st['goal']}")
     if not parts:
-        return "추천할 경로가 없음. 사업 연계 기준과 공고 등록이 필요함."
-    return head + ", ".join(parts) + "의 순서로 가는 경로를 권고함."
+        return "추천할 경로가 없음. 사업 연계 기준과 공고 등록이 필요함"
+    return head + ", ".join(parts) + "의 순서로 가는 경로를 권고함"
 
 
 async def rules(conn: AsyncConnection) -> dict:

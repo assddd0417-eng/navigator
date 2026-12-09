@@ -93,7 +93,7 @@ function Summary({ rec, audience }: { rec: MatchRec; audience: Audience }) {
   const top = topEvidence(rec)
   let line: ReactNode
   if (rec.verdict === 'ELIGIBLE') {
-    line = <>{rec.mandatory_total > 0 ? `필수 조건 ${rec.mandatory_total}개를 모두 충족합니다.` : '공고에 필수 조건이 없습니다.'}{rec.preferred_total > 0 && ` 우대 조건 ${rec.preferred_met}/${rec.preferred_total}개.`}</>
+    line = <>{rec.mandatory_total > 0 ? `필수 조건 ${rec.mandatory_total}개를 모두 충족함` : '공고에 필수 조건이 없음'}{rec.preferred_total > 0 && ` 우대 조건 ${rec.preferred_met}/${rec.preferred_total}개.`}</>
   } else if (rec.verdict === 'INELIGIBLE') {
     line = <>충족하지 못한 조건: <strong>{clauses(unmet)}</strong></>
   } else {
@@ -109,7 +109,7 @@ function Summary({ rec, audience }: { rec: MatchRec; audience: Audience }) {
         </div>
       )}
       {!!rec.hidden_requirements && (
-        <div className="small muted">신용등급·매출 조건 {rec.hidden_requirements}개는 ‘회사 정보 입력·수정’에서 확인됩니다.</div>
+        <div className="small muted">신용등급·매출 조건 {rec.hidden_requirements}개는 ‘회사 정보 입력·수정’에서 확인됨</div>
       )}
     </div>
   )
@@ -151,7 +151,7 @@ export function MatchCard({ rec, audience, title, meta, onTitle, rank, questions
       {qs.length > 0 && onAnswer && <InlineQuestions questions={qs} onAnswer={onAnswer} />}
       {unknownWithoutQ && onEditProfile && (
         <div className="inline-hint">
-          회사 정보가 비어 있어 판단하지 못한 조건이 있습니다.{' '}
+          회사 정보가 비어 있어 판단하지 못한 조건이 있음.{' '}
           <button className="link-btn" onClick={onEditProfile}>회사 정보 입력</button>
         </div>
       )}
@@ -264,7 +264,7 @@ function InlineQuestions({ questions, onAnswer }: {
         </div>
       ))}
       <div className="iq-foot">
-        <span className="small muted">답한 내용은 ‘직접 입력’으로 남고, 바로 다시 판정합니다.</span>
+        <span className="small muted">답한 내용은 ‘직접 입력’으로 남고, 바로 다시 판정함</span>
         <button className="btn btn-sm btn-primary" disabled={busy || ready.length === 0} onClick={() => void submit()}>
           {busy ? '확인 중…' : '답하고 다시 판정'}
         </button>

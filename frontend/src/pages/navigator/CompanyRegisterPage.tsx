@@ -17,12 +17,12 @@ export function CompanyRegisterPage() {
       <div className="page-header">
         <div>
           <h1>회사 등록</h1>
-          <p>회사 정보를 여기서 입력합니다. 비어 있는 항목이 있으면 일부 공고는 판정하지 못합니다.</p>
+          <p>회사 정보를 여기서 입력함. 비어 있는 항목이 있으면 일부 공고는 판정하지 못함</p>
         </div>
         <Link to="/navigator" className="btn btn-ghost">취소</Link>
       </div>
       <CompanyInfoForm profile={null} identity={identity} setIdentity={setIdentity} submitLabel="등록하고 공고 보기"
-        top={<Card title="안내"><p className="small muted">대표자명·개업일은 국세청 사업자 확인에만 씁니다. 등록 후 ‘자동 채우기’로 특허·매출 같은 공공데이터를 더 가져올 수 있습니다.</p></Card>}
+        top={<Card title="안내"><p className="small muted">대표자명·개업일은 국세청 사업자 확인에만 씀. 등록 후 ‘공공데이터 가져오기’로 특허·매출 같은 공공데이터를 더 가져올 수 있음</p></Card>}
         onSubmit={async (body) => {
           const res = await registerCompany({ ...body, ...identity, company_name: body.company_name! })
           navigate(`/navigator/manage#t=${encodeURIComponent(res.manage_token)}`)

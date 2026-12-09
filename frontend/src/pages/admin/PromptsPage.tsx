@@ -17,7 +17,7 @@ export function PromptsPage() {
   const llm = list.data?.mode === 'llm'
   return (
     <>
-      <PageHeader title="프롬프트 관리" subtitle="AI가 따르는 지침을 확인하고, 바꾸면 새 버전으로 남깁니다."
+      <PageHeader title="프롬프트 관리" subtitle="AI가 따르는 지침을 확인하고, 바꾸면 새 버전으로 남김"
         actions={list.data && <span className={`badge badge-${llm ? 'ok' : 'muted'}`}>
           {llm ? 'AI 판단 켜짐' : 'AI 판단 꺼짐 (규칙으로 판정)'}</span>} />
       <div className="form-row" style={{ marginBottom: 12, gap: 8 }}>
@@ -25,7 +25,7 @@ export function PromptsPage() {
           <button key={c.code} className={`btn ${c.code === code ? 'btn-primary' : ''}`} onClick={() => setCode(c.code)}>{c.label}</button>
         ))}
       </div>
-      {list.loading ? <div className="page-loading">불러오는 중…</div> : !list.data ? <Card><Empty>불러오지 못했습니다.</Empty></Card> : (
+      {list.loading ? <div className="page-loading">불러오는 중…</div> : !list.data ? <Card><Empty>불러오지 못함</Empty></Card> : (
         <PromptEditor key={code} code={code} items={list.data.items.filter((p) => p.code === code)} canEdit={canEdit} reload={() => void list.reload()} />
       )}
     </>
@@ -46,17 +46,17 @@ function PromptEditor({ code, items, canEdit, reload }: { code: PromptCode; item
     setNote('')
   }, [active?.id])
 
-  if (!active) return <Card><Empty>등록된 지침이 없습니다.</Empty></Card>
+  if (!active) return <Card><Empty>등록된 지침이 없음</Empty></Card>
   const changed = system !== active.system_text || guide !== active.guide_text
 
   const save = () => run(async () => {
     await saveAiPrompt(code, { title: active.title, system_text: system, guide_text: guide, note: note.trim() || undefined })
-    toast.show({ kind: 'success', title: '새 버전으로 저장했습니다' })
+    toast.show({ kind: 'success', title: '새 버전으로 저장함' })
     reload()
   })
   const activate = (p: AiPrompt) => run(async () => {
     await activateAiPrompt(code, p.id)
-    toast.show({ kind: 'success', title: `v${p.version}을 사용합니다` })
+    toast.show({ kind: 'success', title: `v${p.version}을 사용함` })
     reload()
   })
 
@@ -65,12 +65,12 @@ function PromptEditor({ code, items, canEdit, reload }: { code: PromptCode; item
       <Card title={`${active.title} v${active.version}`} actions={<span className="badge badge-ok">사용 중</span>}>
         <div className="form">
           <label>
-            지침 (이 내용이 AI에게 전달됩니다)
+            지침 (이 내용이 AI에게 전달됨)
             <textarea rows={10} value={guide} readOnly={!canEdit} onChange={(e) => setGuide(e.target.value)} />
           </label>
           <div>
             <button className="btn btn-sm" onClick={() => setShowSystem(!showSystem)}>형식 고치기</button>
-            <span className="small muted"> 출력 형식과 규칙입니다. 보통은 건드리지 않습니다.</span>
+            <span className="small muted"> 출력 형식과 규칙임. 보통은 건드리지 않음</span>
           </div>
           {showSystem && (
             <label>
@@ -91,7 +91,7 @@ function PromptEditor({ code, items, canEdit, reload }: { code: PromptCode; item
                 </button>
               </div>
             </>
-          ) : <p className="small muted">수정은 AX 주관부서만 할 수 있습니다.</p>}
+          ) : <p className="small muted">수정은 AX 주관부서만 할 수 있음</p>}
         </div>
       </Card>
       <Card title="버전 기록">

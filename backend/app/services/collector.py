@@ -308,7 +308,7 @@ async def run_source(code: str, *, organization_id: int | None = None, trigger: 
         raise NotFound("수집 연결 부품", code)
     fn, _, per_company = COLLECTORS[code]
     if organization_id is not None and not per_company:
-        raise ValueError(f"{code} 는 기업별로 수집하지 않습니다")
+        raise ValueError(f"{code} 는 기업별로 수집하지 않음")
     mode = source_mode(code)
     params = {"organization_id": organization_id} if organization_id else {}
     async with transaction(None, request_id) as conn:

@@ -43,7 +43,7 @@ export function NavigatorStaffPage() {
 
   return (
     <>
-      <PageHeader title="공고별 적합 기업" subtitle="공고를 고르면 지원 조건을 충족하는 기업을 관련도 순으로 보여 줍니다." />
+      <PageHeader title="공고별 적합 기업" subtitle="공고를 고르면 지원 조건을 충족하는 기업을 관련도 순으로 보여 줌" />
       <div className="grid-side">
         <Card title="공고">
           <div className="chips" style={{ marginTop: 0, marginBottom: 10 }}>
@@ -51,7 +51,7 @@ export function NavigatorStaffPage() {
               <button key={v} className={`chip ${state === v ? 'chip-on' : ''}`} onClick={() => { setState(v); setSelected(null) }}>{l}</button>
             ))}
           </div>
-          {anns.loading ? <div className="page-loading">불러오는 중…</div> : !anns.data?.length ? <Empty>공고가 없습니다.</Empty> : (
+          {anns.loading ? <div className="page-loading">불러오는 중…</div> : !anns.data?.length ? <Empty>공고가 없음</Empty> : (
             <ul className="select-list">
               {anns.data.map((a) => <AnnButton key={a.id} a={a} on={a.id === selected} onClick={() => setSelected(a.id)} />)}
             </ul>
@@ -62,7 +62,7 @@ export function NavigatorStaffPage() {
           {ann && (
             <Card title={ann.title} actions={
               <button className="btn btn-primary" disabled={busy || !canRun}
-                title={canRun ? '등록 기업 전체를 이 공고 조건으로 다시 판정합니다' : '기관 담당자만 실행할 수 있습니다'}
+                title={canRun ? '등록 기업 전체를 이 공고 조건으로 다시 판정함' : '기관 담당자만 실행할 수 있음'}
                 onClick={() => void rerun()}>
                 {busy ? '판정 중…' : result?.run ? '다시 판정' : '기업 판정 실행'}
               </button>
@@ -85,7 +85,7 @@ export function NavigatorStaffPage() {
             <Card title="판정 결과" actions={result.run && <VerdictSummary run={result} />}>
               {!result.run ? (
                 <div className="empty">
-                  아직 이 공고로 판정한 적이 없습니다.
+                  아직 이 공고로 판정한 적이 없음
                   {canRun && <div style={{ marginTop: 8 }}><button className="btn btn-primary" disabled={busy} onClick={() => void rerun()}>기업 판정 실행</button></div>}
                 </div>
               ) : (
@@ -212,7 +212,7 @@ function OutreachCard({ annId, canSend }: { annId: number; canSend: boolean }) {
   })
   const send = () => run(async () => {
     const r = await sendOutreach(annId, [...picked], note)
-    setLast([`${r.sent}곳에 보냈습니다`, r.failed ? `실패 ${r.failed}곳` : '',
+    setLast([`${r.sent}곳에 보냄`, r.failed ? `실패 ${r.failed}곳` : '',
       r.skipped.length ? `건너뜀: ${r.skipped.map((x) => `${x.company_name ?? x.organization_id}(${x.reason_label})`).join(', ')}` : '']
       .filter(Boolean).join(' · '))
     setNote('')
@@ -223,11 +223,11 @@ function OutreachCard({ annId, canSend }: { annId: number; canSend: boolean }) {
   return (
     <Card title="참여 권유" actions={data && <span className="small muted">적합·확인 필요 {data.companies.length}곳 중 권유 동의 {consented}곳</span>}>
       <p className="small muted">
-        기업이 ‘참여 권유 메일 받기’에 동의한 경우에만 등록 이메일로 보냅니다. 같은 공고로는 한 번만 가고, 보낸 담당자의 이메일이 등록돼 있으면 회신이 그 주소로 갑니다.
+        기업이 ‘참여 권유 메일 받기’에 동의한 경우에만 등록 이메일로 보냄. 같은 공고로는 한 번만 가고, 보낸 담당자의 이메일이 등록돼 있으면 회신이 그 주소로 감
       </p>
       {last && <div className="notice notice-ok small">{last}</div>}
       {!data ? <div className="page-loading">불러오는 중…</div> : data.companies.length === 0 ? (
-        <Empty>적합·확인 필요 기업이 없습니다.</Empty>
+        <Empty>적합·확인 필요 기업이 없음</Empty>
       ) : (
         <>
           <table className="table">
@@ -257,12 +257,12 @@ function OutreachCard({ annId, canSend }: { annId: number; canSend: boolean }) {
                 placeholder="메일에 덧붙일 말 (선택). 예: 11월 20일 대전 사업설명회, 문의 042-000-0000" />
               <div>
                 <button className="btn btn-primary" disabled={busy || !canSend || picked.size === 0} onClick={() => void send()}
-                  title={canSend ? undefined : '기관 담당자만 보낼 수 있습니다'}>
+                  title={canSend ? undefined : '기관 담당자만 보낼 수 있음'}>
                   {busy ? '보내는 중…' : `선택한 ${picked.size}곳에 권유 메일 보내기`}
                 </button>
               </div>
             </div>
-          ) : <p className="small muted">마감됐거나 공개 전인 공고라 보낼 수 없습니다.</p>}
+          ) : <p className="small muted">마감됐거나 공개 전인 공고라 보낼 수 없음</p>}
         </>
       )}
     </Card>
@@ -290,12 +290,12 @@ function AlertsCard({ ann }: { ann: AnnouncementRow }) {
     <Card title="기업 알림" actions={canSend &&
       <button className="btn btn-sm" disabled={busy} onClick={() => void send()}>아직 못 받은 기업에 보내기</button>}>
       <p className="small muted">
-        공고가 공개되면 알림을 신청한 기업을 판정해서 적합·확인 필요인 곳에 화면과 이메일로 알립니다.
+        공고가 공개되면 알림을 신청한 기업을 판정해서 적합·확인 필요인 곳에 화면과 이메일로 알림
         {data && ` 알림 신청 기업 ${data.subscribed_companies}곳.`}
       </p>
       {last && <div className="notice notice-ok small">{last}</div>}
       {!data ? <div className="page-loading">불러오는 중…</div> : data.notifications.length === 0 ? (
-        <Empty>보낸 알림이 없습니다.</Empty>
+        <Empty>보낸 알림이 없음</Empty>
       ) : (
         <table className="table">
           <thead><tr><th>기업</th><th>받는 사람</th><th>판정</th><th>관련도</th><th>상태</th><th>보낸 시각</th></tr></thead>

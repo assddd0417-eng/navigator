@@ -36,6 +36,6 @@ async def parse_file(file: UploadFile) -> ParsedDocument:
     limit = settings.upload_max_mb * 1024 * 1024
     data = await file.read(limit + 1)
     if len(data) > limit:
-        raise ParseError("file_too_large", f"파일이 {settings.upload_max_mb}MB 를 넘습니다", 413)
+        raise ParseError("file_too_large", f"파일이 {settings.upload_max_mb}MB 를 넘음", 413)
     return await run_in_threadpool(parse_upload, data, file.filename or "", max_pages=settings.pdf_max_pages,
                                    chunk_max_chars=settings.chunk_max_chars)

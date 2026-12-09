@@ -53,7 +53,7 @@ def extract_text(name: str, data: bytes) -> str:
     elif kind == "pdf":
         text = _pdf(data)
     else:
-        raise UnsupportedFile(f"{kind} 형식은 읽지 않습니다")
+        raise UnsupportedFile(f"{kind} 형식은 읽지 않음")
     return _tidy(text)[:MAX_CHARS]
 
 
@@ -73,12 +73,12 @@ def _hwp5(data: bytes) -> str:
     try:
         ole = olefile.OleFileIO(io.BytesIO(data))
     except OSError as e:
-        raise UnsupportedFile(f"HWP 파일을 열 수 없습니다: {e}") from None
+        raise UnsupportedFile(f"HWP 파일을 열 수 없음: {e}") from None
     with ole:
         header = ole.openstream("FileHeader").read()
         flags = struct.unpack_from("<I", header, 36)[0]
         if flags & 0x04:
-            raise UnsupportedFile("배포용(암호화) HWP 는 읽지 않습니다")
+            raise UnsupportedFile("배포용(암호화) HWP 는 읽지 않음")
         compressed = bool(flags & 0x01)
         sections = sorted((e for e in ole.listdir() if len(e) == 2 and e[0] == "BodyText"
                            and e[1].startswith("Section")), key=lambda e: int(e[1][7:] or 0))
@@ -131,7 +131,7 @@ def _hwpx(data: bytes) -> str:
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as e:
-        raise UnsupportedFile(f"HWPX 파일을 열 수 없습니다: {e}") from None
+        raise UnsupportedFile(f"HWPX 파일을 열 수 없음: {e}") from None
     names = sorted((n for n in z.namelist() if re.match(r"Contents/section\d+\.xml$", n)),
                    key=lambda n: int(re.findall(r"\d+", n)[-1]))
     paras: list[str] = []
@@ -153,4 +153,4 @@ def _pdf(data: bytes) -> str:
         with pdfplumber.open(io.BytesIO(data)) as pdf:
             return "\n".join((pg.dedupe_chars().extract_text() or "") for pg in pdf.pages)
     except Exception as e:  # noqa: BLE001  pdfminer 는 여러 종류의 예외를 낸다
-        raise UnsupportedFile(f"PDF 를 읽을 수 없습니다: {type(e).__name__}") from None
+        raise UnsupportedFile(f"PDF 를 읽을 수 없음: {type(e).__name__}") from None

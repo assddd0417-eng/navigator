@@ -25,13 +25,13 @@ AI_CALLS = {"A": 0, "B": 1, "C": 2}     # ISP 처리구조의 상담 업무별 L
 STATUS_KO = {"DRAFT": "검토 중", "CONFIRMED": "확정"}
 REQUEST_KO = {"REQUESTED": "요청", "IN_PROGRESS": "상담 중", "DONE": "완료", "CANCELED": "취소"}
 VERDICTS = ("ELIGIBLE", "NEEDS_INFO", "INELIGIBLE")
-NOTICE = ("본 결과서는 상담 참고자료이며 지원사업 선정·지원을 보장하지 않습니다. "
-          "최종 신청 자격과 선정 여부는 각 사업 공고와 소관기관 심사에 따릅니다.")
+NOTICE = ("본 결과서는 상담 참고자료이며 지원사업 선정·지원을 보장하지 않음. "
+          "최종 신청 자격과 선정 여부는 각 사업 공고와 소관기관 심사에 따름.")
 SECTIONS = [("overview", "기업 개요"), ("diagnosis", "성장준비도 진단"), ("eligibility", "지원사업 검토 결과"),
             ("route", "추천 성장경로"), ("request", "보완 요청 사항"), ("opinion", "담당자 의견"), ("notice", "유의사항")]
 MAX_ANN_LINES = 5
 POLISH_KEYS = ("overview", "diagnosis", "eligibility", "route", "request")
-PROMISE = re.compile(r"선정\s*(확정|보장|됩니다|될 것)|지원\s*(보장|확정)|반드시\s*선정")
+PROMISE = re.compile(r"선정\s*(확정|보장|됩니다|됨|될 것)|지원\s*(보장|확정)|반드시\s*선정")
 COMPANY = "[기업]"
 
 
@@ -65,7 +65,7 @@ def build_report(diag: dict, elig: dict | None, rt: dict | None, concern: str | 
         for r in [r for r in elig["results"] if r["verdict"] != "INELIGIBLE"][:MAX_ANN_LINES]:
             questions += [t["question"] for t in r["todo"] if t.get("question")]
     else:
-        text["eligibility"] = "이번 상담에서는 검토하지 않음."
+        text["eligibility"] = "이번 상담에서는 검토하지 않음"
     if rt is not None:
         lines = [rt["summary"]]
         for st in rt["steps"]:
@@ -73,7 +73,7 @@ def build_report(diag: dict, elig: dict | None, rt: dict | None, concern: str | 
             lines.append(f"- {st['horizon']} {st['stage_label']}: {progs}. 준비과제: {', '.join(st['tasks']) or '없음'}")
         text["route"] = "\n".join(lines)
     else:
-        text["route"] = "이번 상담에서는 검토하지 않음."
+        text["route"] = "이번 상담에서는 검토하지 않음"
     req = [f"- 진단 정보 확인: {', '.join(diag['missing_labels'])}"] if diag["missing_labels"] else []
     req += [f"- {q}" for q in dict.fromkeys(questions)][:5]
     text["request"] = "\n".join(req) or "없음"
@@ -278,7 +278,7 @@ async def update(conn: AsyncConnection, cid: int, *, report: dict[str, str] | No
     if c is None:
         raise LookupError(cid)
     if c["status"] != "DRAFT":
-        raise ConsultError("확정한 상담은 고칠 수 없음. 새로 상담하세요")
+        raise ConsultError("확정한 상담은 고칠 수 없음. 새 상담으로 진행")
     new_report = c["report"]
     if report is not None:
         keys = {s["key"] for s in new_report}
@@ -429,7 +429,7 @@ _SCORE = [
     (re.compile(r"(준비도는)\s*" + _N + r"으로"), r"\1"),                 # 요약 '종합 준비도는 71점으로 ~ 단계'
     (re.compile(r"\s*\(\s*" + _N + r"\s*\)"), ""),                       # '기술성(72점)'
     (re.compile(r"\s*·\s*\d+(?:\.\d+)?\s*%"), ""),                       # '보통 · 41%'
-    (re.compile(r"\s*" + _N + r"(?:으로|이고|이며|이다|임|입니다)?"), ""),   # 나머지 '72점', 담당자가 고쳐 쓴 문장
+    (re.compile(r"\s*" + _N + r"(?:으로|이고|이며|이다|입니다|임)?"), ""),   # 나머지 '72점', 담당자가 고쳐 쓴 문장
 ]
 
 

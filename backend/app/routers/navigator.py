@@ -52,7 +52,7 @@ async def _send_link(email: str, company_name: str, link: access_link.IssuedLink
                                 "기간이 지나면 사업자번호로 다시 요청하세요.\n본인이 요청하지 않았다면 이 메일을 무시하세요.")
     except mailer.MailError as e:
         log.warning("관리 링크 메일 실패: %s", e)
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "메일을 보내지 못했습니다. 잠시 후 다시 시도하세요") from None
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "메일을 보내지 못함. 잠시 후 다시 시도") from None
     return LinkSent(sent_to=mailer.mask_email(email), expires_at=link.expires_at.isoformat(),
                     dev_management_link=link.url if get_settings().navigator_dev_expose_link else None)
 
@@ -63,7 +63,7 @@ def _verify(body: CompanyRegister, bizno: str) -> tuple[BizVerifyResult, str, st
         connector = get_nts_connector()
         return connector.verify(bizno, body.representative_name, body.opened_on), connector.mode, None
     except ConnectorUnavailable as e:
-        return BizVerifyResult("UNVERIFIED", "UNKNOWN", f"국세청 진위확인을 할 수 없어 미확인으로 저장합니다 ({e})"), \
+        return BizVerifyResult("UNVERIFIED", "UNKNOWN", f"국세청 진위확인을 할 수 없어 미확인으로 저장함 ({e})"), \
             mode, str(e)
 
 
@@ -80,18 +80,18 @@ async def register_company(body: CompanyRegister, rid: str = Depends(request_id)
             await record_fetch(conn, source_code=NTS, mode=mode, organization_id=None, external_key=bizno,
                                payload=result.raw, trigger_kind="REGISTRATION", request_params=params)
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            f"국세청 진위확인 불일치: {result.message}. 사업자등록증의 대표자명·개업일을 확인하세요")
+                            f"국세청 진위확인 불일치: {result.message}. 사업자등록증의 대표자명·개업일 확인 필요")
 
     async with transaction(None, rid) as conn:
         existing = await find_by_bizno(conn, bizno, lock=True)
         if existing:
             if existing["org_type"] != "COMPANY":
-                raise Conflict("이 사업자번호는 기업이 아닌 기관으로 등록되어 있습니다. 기관 담당자에게 문의하세요")
+                raise Conflict("이 사업자번호는 기업이 아닌 기관으로 등록되어 있음. 기관 담당자에게 문의")
             if existing["registered_email"]:
-                raise Conflict("이미 등록된 사업자번호입니다. 등록 이메일로 관리 링크를 다시 요청하세요 "
+                raise Conflict("이미 등록된 사업자번호임. 등록 이메일로 관리 링크 다시 요청 "
                                f"(POST /navigator/companies/{bizno}/access-link)")
             if result.verify_status != "VERIFIED":
-                raise Conflict("기관 DB 에 이미 있는 기업입니다. 국세청 진위확인을 통과해야 이어서 등록할 수 있습니다")
+                raise Conflict("기관 DB 에 이미 있는 기업임. 국세청 진위확인을 통과해야 이어서 등록할 수 있음")
             org_id = existing["organization_id"]
             await conn.execute("UPDATE ax.organization SET name = %s WHERE id = %s", (body.company_name, org_id))
         else:
@@ -164,7 +164,7 @@ async def get_company_public(business_reg_no: str):
     async with transaction() as conn:
         found = await find_by_bizno(conn, bizno)
         if not found or not found["has_profile"] or found["org_type"] != "COMPANY":
-            raise HTTPException(status.HTTP_404_NOT_FOUND, f"사업자번호 {format_bizno(bizno)} 로 등록된 기업이 없습니다")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"사업자번호 {format_bizno(bizno)} 로 등록된 기업이 없음")
         return await public_view(conn, found["organization_id"])
 
 
@@ -176,7 +176,7 @@ async def resend_access_link(business_reg_no: str, rid: str = Depends(request_id
         found = await find_by_bizno(conn, bizno, lock=True)
         if not found or not found["registered_email"]:
             raise HTTPException(status.HTTP_404_NOT_FOUND,
-                                f"사업자번호 {format_bizno(bizno)} 로 등록(이메일 포함)된 기업이 없습니다")
+                                f"사업자번호 {format_bizno(bizno)} 로 등록(이메일 포함)된 기업이 없음")
         link = await access_link.issue(conn, found["organization_id"], found["registered_email"])
     return await _send_link(found["registered_email"], found["name"], link, first=False)
 
@@ -188,9 +188,9 @@ class LoginCodeIn(BaseModel):
 async def _company_for_login(conn, bizno: str) -> dict:
     found = await find_by_bizno(conn, bizno, lock=True)
     if not found or not found["has_profile"] or found["org_type"] != "COMPANY":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"사업자번호 {format_bizno(bizno)} 로 등록된 기업이 없습니다")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"사업자번호 {format_bizno(bizno)} 로 등록된 기업이 없음")
     if not found["registered_email"]:
-        raise Conflict("등록 이메일이 없는 기업입니다. 기관 담당자에게 이메일 등록을 요청하세요")
+        raise Conflict("등록 이메일이 없는 기업임. 기관 담당자에게 이메일 등록 요청 필요")
     return found
 
 
@@ -203,7 +203,7 @@ async def send_login_code(business_reg_no: str, rid: str = Depends(request_id)):
         try:
             issued = await login_code.issue(conn, found["organization_id"], found["registered_email"])
         except login_code.TooSoon as e:
-            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, f"{e.wait_s}초 뒤에 다시 받을 수 있습니다",
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, f"{e.wait_s}초 뒤에 다시 받을 수 있음",
                                 headers={"Retry-After": str(e.wait_s)}) from None
     email = found["registered_email"]
     try:
@@ -212,7 +212,7 @@ async def send_login_code(business_reg_no: str, rid: str = Depends(request_id)):
                                 f"{login_code.TTL_MINUTES}분 안에 화면에 넣으세요. 본인이 요청하지 않았다면 이 메일을 무시하세요.")
     except mailer.MailError as e:
         log.warning("확인 코드 메일 실패: %s", e)
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "메일을 보내지 못했습니다. 잠시 후 다시 시도하세요") from None
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "메일을 보내지 못함. 잠시 후 다시 시도") from None
     out = {"sent_to": mailer.mask_email(email), "expires_at": issued.expires_at.isoformat()}
     if get_settings().navigator_dev_expose_link:
         out["dev_code"] = issued.code
@@ -229,20 +229,20 @@ async def login_with_code(business_reg_no: str, body: LoginCodeIn, rid: str = De
         if result == "OK":
             link = await access_link.issue(conn, found["organization_id"], found["registered_email"])
     if result == "WRONG":
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "확인 코드가 맞지 않습니다")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "확인 코드가 맞지 않음")
     if result == "EXPIRED":
-        raise HTTPException(status.HTTP_410_GONE, "확인 코드가 만료되었습니다. 코드를 다시 받으세요")
+        raise HTTPException(status.HTTP_410_GONE, "확인 코드가 만료됨. 코드 다시 받기 필요")
     return {"token": link.token, "expires_at": link.expires_at.isoformat()}
 
 
 async def manage_link(x_manage_token: str | None = Header(default=None, description="관리 링크의 비밀값")) -> dict:
     if not x_manage_token:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "관리 링크(X-Manage-Token)가 필요합니다")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "관리 링크(X-Manage-Token)가 필요함")
     async with transaction() as conn:
         link = await access_link.resolve(conn, x_manage_token)
     if link is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED,
-                            "관리 링크가 만료되었거나 잘못되었습니다. 사업자번호로 관리 링크를 다시 요청하세요")
+                            "관리 링크가 만료되었거나 잘못됨. 사업자번호로 관리 링크 다시 요청 필요")
     return link
 
 
@@ -303,9 +303,9 @@ async def upload_evidence(file: UploadFile = File(..., description="확인서·�
     limit = get_settings().upload_max_mb * 1024 * 1024
     data = await file.read(limit + 1)
     if len(data) > limit:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"파일이 {get_settings().upload_max_mb}MB 를 넘습니다")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"파일이 {get_settings().upload_max_mb}MB 를 넘음")
     if not data:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "빈 파일입니다")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "빈 파일임")
     name = (file.filename or "증빙").strip()[:300]
     p = company_evidence.parse(name, data)
     org_id = link["organization_id"]
@@ -329,5 +329,5 @@ async def delete_evidence(evidence_id: int, link: dict = Depends(manage_link), r
         cur = await conn.execute("DELETE FROM ax.company_evidence WHERE id = %s AND organization_id = %s",
                                  (evidence_id, link["organization_id"]))
         if cur.rowcount == 0:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "증빙이 없습니다")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "증빙이 없음")
     return Response(status_code=204)

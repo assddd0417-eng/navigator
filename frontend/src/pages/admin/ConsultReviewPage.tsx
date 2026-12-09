@@ -7,8 +7,8 @@ export function ConsultReviewPage() {
   const d = log.data
   return (
     <>
-      <PageHeader title="상담 이력 점검" subtitle="담당자가 바꾼 판정과 결과서 문장을 모아 진단·판정·추천 기준 보정에 씁니다." />
-      {!d ? <div className="page-loading">{log.loading ? '불러오는 중…' : '불러오지 못했습니다.'}</div> : (
+      <PageHeader title="상담 이력 점검" subtitle="담당자가 바꾼 판정과 결과서 문장을 모아 진단·판정·추천 기준 보정에 씀" />
+      {!d ? <div className="page-loading">{log.loading ? '불러오는 중…' : '불러오지 못함'}</div> : (
         <div className="stack">
           <div className="grid-3">
             <Count label="전체 상담" value={d.total} />
@@ -18,7 +18,7 @@ export function ConsultReviewPage() {
             <Count label="의견" value={`${d.counts.feedback}건`} />
           </div>
           <Card title="점검 목록">
-            {!d.items.length ? <Empty>판정을 바꾸거나 결과서를 고친 상담이 없습니다.</Empty> : (
+            {!d.items.length ? <Empty>판정을 바꾸거나 결과서를 고친 상담이 없음</Empty> : (
               <table className="table">
                 <thead><tr><th>기업</th><th>일시</th><th>판정 수정</th><th>고친 항목</th><th>의견</th></tr></thead>
                 <tbody>

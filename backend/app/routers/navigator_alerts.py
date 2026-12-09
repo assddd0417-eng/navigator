@@ -73,7 +73,7 @@ async def _with_confirm(sub: dict, token: str | None, email: str, company_name: 
             await alerts.send_confirm_mail(email, company_name, token)
         except mailer.MailError:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                                "확인 메일을 보내지 못했습니다. 잠시 후 '확인 메일 다시 보내기'를 눌러 주세요") from None
+                                "확인 메일을 보내지 못함. 잠시 후 '확인 메일 다시 보내기' 누름") from None
     sub["confirm_sent"] = token is not None
     sub["dev_confirm_link"] = alerts.confirm_url(token) if token and get_settings().navigator_dev_expose_link else None
     return sub
@@ -142,7 +142,7 @@ async def confirm_subscription(body: TokenIn, rid: str = Depends(request_id)):
     async with transaction(None, rid) as conn:
         row = await alerts.confirm(conn, body.token)
     if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "확인 링크가 만료되었거나 잘못되었습니다. 신청한 회사에 다시 요청하세요")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "확인 링크가 만료되었거나 잘못됨. 신청한 회사에 다시 요청 필요")
     return {"company_name": row["company_name"], "email": mailer.mask_email(row["email"])}
 
 
@@ -151,7 +151,7 @@ async def unsubscribe(body: TokenIn, rid: str = Depends(request_id)):
     async with transaction(None, rid) as conn:
         row = await alerts.unsubscribe(conn, body.token)
     if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "해지 링크가 잘못되었습니다")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "해지 링크가 잘못됨")
     return {"company_name": row["company_name"], "email": mailer.mask_email(row["email"])}
 
 
@@ -171,7 +171,7 @@ async def outreach_optout(body: TokenIn, rid: str = Depends(request_id)):
     async with transaction(None, rid) as conn:
         row = await outreach.optout(conn, body.token)
     if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "수신 거부 링크가 잘못되었습니다")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "수신 거부 링크가 잘못됨")
     return row
 
 

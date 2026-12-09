@@ -41,7 +41,7 @@ export function ConsultReportPanel({ data, onChange }: { data: Consultation; onC
 
   const save = () => run(async () => {
     onChange(await updateConsultation(data.id, body()))
-    toast.show({ kind: 'success', title: '저장했습니다' })
+    toast.show({ kind: 'success', title: '저장함' })
   })
   const confirm = () => run(async () => {
     await updateConsultation(data.id, body())
@@ -49,9 +49,9 @@ export function ConsultReportPanel({ data, onChange }: { data: Consultation; onC
     onChange(c)
     const n = c.notify
     // 확정 후 결과서가 다시 그려지므로 안내는 토스트로 보여 준다
-    if (!notify) toast.show({ kind: 'success', title: '확정했습니다', message: '안내 메일은 보내지 않았습니다.' })
-    else if (n?.sent) toast.show({ kind: 'success', title: '확정했습니다', message: `${n.to ?? '기업 이메일'}로 안내했습니다.` })
-    else toast.show({ kind: 'info', title: '확정했습니다', message: `안내 메일은 보내지 못했습니다${n?.reason ? `: ${n.reason}` : '.'}` })
+    if (!notify) toast.show({ kind: 'success', title: '확정함', message: '안내 메일 보내지 않음' })
+    else if (n?.sent) toast.show({ kind: 'success', title: '확정함', message: `${n.to ?? '기업 이메일'}로 안내함` })
+    else toast.show({ kind: 'info', title: '확정함', message: `안내 메일은 보내지 못함${n?.reason ? `: ${n.reason}` : '.'}` })
   })
 
   // 기업 판본은 'NN점'을 지운다 (consultation.strip_scores). 담당자가 직접 쓴 문장에 점수가 있으면 미리 알린다
@@ -66,7 +66,7 @@ export function ConsultReportPanel({ data, onChange }: { data: Consultation; onC
         <div className="form-row" style={{ gap: 8, alignItems: 'center' }}>
           <span className={`badge badge-${locked ? 'ok' : 'warn'}`}>{data.status_label}</span>
           <button className="btn btn-sm" disabled={busy || unsaved} onClick={() => void download()}
-            title={unsaved ? '고친 내용을 저장한 뒤 내려받을 수 있습니다' : '결과서를 PDF 파일로 내려받습니다'}>PDF 내려받기</button>
+            title={unsaved ? '고친 내용을 저장한 뒤 내려받을 수 있음' : '결과서를 PDF 파일로 내려받음'}>PDF 내려받기</button>
         </div>
       }>
         <p className="small muted">
@@ -75,7 +75,7 @@ export function ConsultReportPanel({ data, onChange }: { data: Consultation; onC
             {data.notified_at ? ` · 안내 ${fmtDate(data.notified_at)}` : ''}</>}
         </p>
         {data.concern && <p className="small">상담 내용: {data.concern}</p>}
-        {unsaved && <p className="small muted">고친 내용은 저장해야 파일에 들어갑니다.</p>}
+        {unsaved && <p className="small muted">고친 내용은 저장해야 파일에 들어감</p>}
       </Card>
 
       {data.evidence && data.evidence.length > 0 && (
@@ -137,9 +137,9 @@ export function ConsultReportPanel({ data, onChange }: { data: Consultation; onC
 
       {results.length > 0 && (
         <Card title="판정 수정">
-          <p className="small muted">자동 판정을 바꿀 때는 이유를 적습니다. 바꾼 내용은 상담 이력 점검에 모입니다.</p>
+          <p className="small muted">1차 판정을 바꿀 때는 이유를 적음. 바꾼 내용은 상담 이력 점검에 모임</p>
           <table className="table">
-            <thead><tr><th>공고</th><th>자동 판정</th><th>담당자 판정</th><th>이유</th></tr></thead>
+            <thead><tr><th>공고</th><th>1차 판정</th><th>담당자 판정</th><th>이유</th></tr></thead>
             <tbody>
               {results.map((r) => {
                 const cur = ovr[r.announcement_id]?.verdict ?? r.verdict
@@ -173,14 +173,14 @@ export function ConsultReportPanel({ data, onChange }: { data: Consultation; onC
       <Card title="담당자 의견 (이력 점검용)">
         {locked ? <p style={{ whiteSpace: 'pre-wrap' }}>{data.feedback || '없음'}</p> : (
           <textarea rows={3} value={feedback} aria-label="담당자 의견" onChange={(e) => setFeedback(e.target.value)}
-            placeholder="진단·판정·추천이 맞지 않았던 점을 적습니다." />
+            placeholder="진단·판정·추천이 맞지 않았던 점을 적음" />
         )}
         {!locked && (
           <>
-            {missingReason && <div className="notice">바꾼 판정에는 이유를 적어야 저장할 수 있습니다.</div>}
+            {missingReason && <div className="notice">바꾼 판정에는 이유를 적어야 저장할 수 있음</div>}
             {scoreInEdits && (
               <div className="notice">
-                고친 문장에 점수가 있습니다. 기업 화면에서는 ‘NN점’을 지우고 보여 주므로, 문장이 어색하지 않게 점수 없이 적어 주세요.
+                고친 문장에 점수가 있음. 기업 화면에서는 ‘NN점’을 지우고 보여 주므로, 문장이 어색하지 않게 점수 없이 작성
               </div>
             )}
             <div className="form-row" style={{ marginTop: 12, alignItems: 'center' }}>
@@ -192,7 +192,7 @@ export function ConsultReportPanel({ data, onChange }: { data: Consultation; onC
             </div>
           </>
         )}
-        <p className="small muted" style={{ marginTop: 10 }}>확정한 결과만 기업 화면에 보입니다. 확정 후에는 고칠 수 없고 새로 상담합니다.</p>
+        <p className="small muted" style={{ marginTop: 10 }}>확정한 결과만 기업 화면에 보임. 확정 후에는 고칠 수 없고 새로 상담함</p>
       </Card>
     </>
   )

@@ -48,7 +48,7 @@ export function AlertsPanel({ token, onUnread, part }: {
   })
 
   const confirmNotice = (s: Subscription) => {
-    if (s.confirm_sent) toast.show({ kind: 'success', title: `${s.email} 로 확인 메일 발송`, message: '확인하면 알림이 시작됩니다' })
+    if (s.confirm_sent) toast.show({ kind: 'success', title: `${s.email} 로 확인 메일 발송`, message: '확인하면 알림이 시작됨' })
     setDevLink(s.dev_confirm_link ?? null)
   }
 
@@ -85,7 +85,7 @@ export function AlertsPanel({ token, onUnread, part }: {
       <Card title="새 공고 알림" actions={unread > 0 &&
         <button className="btn btn-sm" disabled={busy} onClick={() => void readAll()}>모두 읽음</button>}>
         {!alerts ? <div className="page-loading">불러오는 중…</div> : alerts.length === 0 ? (
-          <Empty>아직 알림이 없습니다. 새 공고가 공개되면 조건에 맞는 공고만 여기와 이메일로 알립니다.</Empty>
+          <Empty>아직 알림이 없음. 새 공고가 공개되면 조건에 맞는 공고만 여기와 이메일로 알림</Empty>
         ) : (
           <ul className="alert-list">
             {alerts.map((a) => (
@@ -111,10 +111,10 @@ export function AlertsPanel({ token, onUnread, part }: {
         <button className="btn btn-sm" onClick={() => setEditing('new')}>추가</button>
       }>
         <p className="small muted">
-          등록 이메일({registered})은 바로 받기 시작합니다. 다른 주소는 그 주소로 간 확인 메일을 열어야 시작됩니다. 최대 {max}명.
+          등록 이메일({registered})은 바로 받기 시작함. 다른 주소는 그 주소로 간 확인 메일을 열어야 시작됨. 최대 {max}명.
         </p>
         {devLink && (
-          <div className="notice small">시연용 주소라 메일은 보내지 않습니다. <a href={devLink.replace(/^https?:\/\/[^/]+/, '')}>확인 링크 바로 열기</a></div>
+          <div className="notice small">시연용 주소라 메일은 보내지 않음. <a href={devLink.replace(/^https?:\/\/[^/]+/, '')}>확인 링크 바로 열기</a></div>
         )}
         {editing === 'new' && (
           <SubForm initial={{ email: hasRegistered ? '' : registered }} withEmail busy={busy}
@@ -122,7 +122,7 @@ export function AlertsPanel({ token, onUnread, part }: {
         )}
         {subs && subs.length === 0 && editing !== 'new' && (
           <div className="empty">
-            <p>아직 알림을 받는 사람이 없습니다.</p>
+            <p>아직 알림을 받는 사람이 없음</p>
             <button className="btn btn-primary" disabled={busy}
               onClick={() => void save('new', { email: registered, keywords: [], min_score: 0, include_needs_info: true, channels: ['SCREEN', 'EMAIL'] })}>
               {registered}로 알림 받기

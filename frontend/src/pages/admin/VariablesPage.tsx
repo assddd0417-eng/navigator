@@ -17,9 +17,9 @@ export function VariablesPage() {
   const [editing, setEditing] = useState<string | null>(null)
   return (
     <>
-      <PageHeader title="진단 변수사전" subtitle="변수 이름과 설명, 보완 질문만 고칩니다. 산정식과 값 유형은 진단 기준을 따릅니다." />
+      <PageHeader title="진단 변수사전" subtitle="변수 이름과 설명, 보완 질문만 고침. 산정식과 값 유형은 진단 기준을 따름." />
       <Card>
-        {list.loading ? <div className="page-loading">불러오는 중…</div> : !list.data?.length ? <Empty>변수가 없습니다.</Empty> : (
+        {list.loading ? <div className="page-loading">불러오는 중…</div> : !list.data?.length ? <Empty>변수가 없음</Empty> : (
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>변수</th><th>정의</th><th>값 유형</th><th>영역</th><th>증빙 원천</th><th>보완 질문</th><th>최근 수정</th>{canEdit && <th />}</tr></thead>
@@ -64,7 +64,7 @@ function VariableEditRow({ v, onDone }: { v: DstateVariableDef; onDone: (changed
       ...(profile ? {} : { question: question.trim() }),
       ...(Object.keys(changedLabels).length ? { option_labels: changedLabels } : {}),
     })
-    toast.show({ kind: 'success', title: '저장했습니다' })
+    toast.show({ kind: 'success', title: '저장함' })
     onDone(true)
   })
   return (

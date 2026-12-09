@@ -27,15 +27,15 @@ export function NavigatorSourcesPage() {
 
   return (
     <>
-      <PageHeader title="외부 수집" subtitle="공공 API로 기업 정보와 공고를 자동으로 가져옵니다" />
+      <PageHeader title="외부 수집" subtitle="공공 API로 기업 정보와 공고 수집" />
       <Card title="출처">
         <p className="small muted">
-          API로 연결되는 출처만 표시합니다. ‘시험 데이터’는 키를 넣기 전이라 가상 자료로 동작하는 출처입니다.{' '}
+          API로 연결되는 출처만 표시함. ‘시험 데이터’는 키를 넣기 전이라 가상 자료로 동작하는 출처임.{' '}
           {auto
-            ? `서버가 ${fmtEvery(auto)}마다 확인해서 주기가 된 출처를 자동으로 가져옵니다.`
-            : '자동 수집이 꺼져 있습니다.'}
+            ? `서버가 ${fmtEvery(auto)}마다 확인해서 주기가 된 출처에서 수집함`
+            : '자동 수집이 꺼져 있음'}
         </p>
-        {sources.loading ? <div className="page-loading">불러오는 중…</div> : !sources.data?.length ? <Empty>출처가 없습니다.</Empty> : (
+        {sources.loading ? <div className="page-loading">불러오는 중…</div> : !sources.data?.length ? <Empty>출처가 없음</Empty> : (
           <div className="table-wrap">
             <table className="table">
               <thead>

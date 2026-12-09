@@ -106,13 +106,13 @@ class Parsed:
 def parse(file_name: str, data: bytes) -> Parsed:
     ext = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
     if ext in IMAGE_EXT:
-        return Parsed("UNSUPPORTED", "사진·스캔 파일은 글자를 읽지 않습니다. 값을 직접 입력하세요", None, Detected("UNKNOWN"))
+        return Parsed("UNSUPPORTED", "사진·스캔 파일은 글자를 읽지 않음. 값 직접 입력", None, Detected("UNKNOWN"))
     try:
         text = hwp_text.extract_text(file_name, data)
     except hwp_text.UnsupportedFile as e:
         return Parsed("UNSUPPORTED", str(e), None, Detected("UNKNOWN"))
     except Exception as e:  # noqa: BLE001  손상 파일
-        return Parsed("FAILED", f"파일을 읽지 못했습니다 ({type(e).__name__})", None, Detected("UNKNOWN"))
+        return Parsed("FAILED", f"파일을 읽지 못함 ({type(e).__name__})", None, Detected("UNKNOWN"))
     if not text.strip():
-        return Parsed("UNSUPPORTED", "글자가 없는 파일입니다 (스캔본일 수 있음). 값을 직접 입력하세요", None, Detected("UNKNOWN"))
+        return Parsed("UNSUPPORTED", "글자가 없는 파일임 (스캔본일 수 있음). 값 직접 입력", None, Detected("UNKNOWN"))
     return Parsed("PARSED", None, text, detect(text))

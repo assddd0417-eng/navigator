@@ -49,7 +49,7 @@ export function RoutePanel({ data }: { data: GrowthRoute }) {
                   <li key={p.program_id}>{p.name} <span className={`badge badge-${READY_TONE[p.readiness]}`}>{READY_LABEL[p.readiness]}</span></li>
                 ))}
               </ul>
-            ) : <p className="small muted">추천할 사업이 없습니다.</p>}
+            ) : <p className="small muted">추천할 사업이 없음</p>}
             {s.other_programs.length > 0 && (
               <p className="small muted">그 밖의 사업 : {s.other_programs.map((p) => `${p.name} (${READY_LABEL[p.readiness]})`).join(', ')}</p>
             )}
@@ -64,12 +64,14 @@ export function RoutePanel({ data }: { data: GrowthRoute }) {
         ))}
       </div>
 
-      <Card title="추천 사업 상세">
-        {!details.length ? <p className="muted">추천 사업이 없습니다.</p> : (
+      <Card title="추천 사업 상세" actions={data.similar_sample && data.similar_sample.virtual > 0 && (
+        <span className="badge badge-warn" title="유사 기업 비율은 DB 에 있는 기업의 지원 이력으로 계산. 지금 표본에 가상 기업이 들어 있음">
+          유사 기업: {data.similar_sample.label}</span>)}>
+        {!details.length ? <p className="muted">추천 사업이 없음</p> : (
           <table className="table table-wide">
             <thead>
               <tr><th>사업</th><th>단계</th><th>준비 상태</th><th>근거 공고</th><th>신청 가능 여부 / 적합도</th>
-                <th>진입조건</th><th>준비서류</th><th>예상 산출물</th><th>유사 기업</th></tr>
+                <th>진입조건</th><th>준비서류</th><th>예상 산출물</th><th>유사 기업{data.similar_sample?.virtual ? ' (참고값)' : ''}</th></tr>
             </thead>
             <tbody>
               {details.map(({ p, stage }) => (

@@ -20,19 +20,19 @@ NUMBERS = ("capability_full", "capability_partial", "grade_high", "grade_mid", "
 def validate(s: dict) -> dict:
     out = {k: int(s[k]) for k in NUMBERS}
     if not 0 < out["capability_partial"] < out["capability_full"] <= 100:
-        raise ValueError("역량 경계는 0 < 부분 < 충분 <= 100 이어야 합니다")
+        raise ValueError("역량 경계는 0 < 부분 < 충분 <= 100 이어야 함")
     if not 0 < out["grade_mid"] < out["grade_high"] <= 100:
-        raise ValueError("등급 경계는 0 < 중 < 상 <= 100 이어야 합니다")
+        raise ValueError("등급 경계는 0 < 중 < 상 <= 100 이어야 함")
     if not 0 < out["partial_ratio"] < 100:
-        raise ValueError("부분 충족 비율은 1~99 사이여야 합니다")
+        raise ValueError("부분 충족 비율은 1~99 사이여야 함")
     items = []
     for x in s.get("check_items") or []:
         item, content = (x.get("item") or "").strip(), (x.get("content") or "").strip()
         if not item or x.get("kind") not in KIND_KO:
-            raise ValueError("점검 항목에는 이름과 판정 구분(필수요건·적합도·안내)이 있어야 합니다")
+            raise ValueError("점검 항목에는 이름과 판정 구분(필수요건·적합도·안내)이 있어야 함")
         items.append({"item": item[:50], "content": content[:300], "kind": x["kind"]})
     if not items:
-        raise ValueError("점검 항목이 없습니다")
+        raise ValueError("점검 항목이 없음")
     out["check_items"] = items
     return out
 

@@ -7,7 +7,7 @@ export function ServicePage() {
   const { service, raci, levels } = info
   return (
     <>
-      <PageHeader title="서비스 안내" subtitle="서비스가 하는 일과 부서별 역할, 사람이 확정하는 단계를 정리했습니다." />
+      <PageHeader title="서비스 안내" subtitle="서비스가 하는 일과 부서별 역할, 사람이 확정하는 단계를 정리함" />
       <div className="stack">
         <Card title="서비스 정의">
           <h4>{service.name}</h4>

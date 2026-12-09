@@ -870,8 +870,30 @@ export interface GrowthRoute {
   steps: RouteStep[]
   not_recommended: RouteNotRecommended[]
   similar_count?: number
+  similar_sample?: { total: number; virtual: number; label: string }
   summary: string
   notice: string
+}
+export interface SimilarSample {
+  companies: number
+  virtual: number
+  history_rows: number
+  real_history_rows: number
+  label: string
+}
+export interface SupportImportResult {
+  rows: number
+  inserted: number
+  duplicates: number
+  unmatched: { line: number; bizno: string }[]
+  errors: { line: number; reason: string }[]
+  sample: SimilarSample
+}
+export const getSimilarSample = () => api<SimilarSample>('/navigator/consult/route/similar-sample')
+export const uploadSupportHistory = (file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  return api<SupportImportResult>('/navigator/consult/route/support-history', { method: 'POST', body: form })
 }
 export const growthRoute = (orgId: number, body: { concern?: string; include_closed?: boolean }) =>
   api<GrowthRoute>(`/navigator/consult/companies/${orgId}/route`, { method: 'POST', body })

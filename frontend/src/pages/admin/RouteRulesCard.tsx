@@ -13,8 +13,8 @@ export function RouteRulesCard() {
   const rules = useAsync(() => routeRules(), [])
   return (
     <Card title="성장경로 기준">
-      {!canEdit && <p className="small muted">수정은 지원사업 소관부서와 AX 주관부서가 합니다.</p>}
-      {!rules.data ? <div className="page-loading">{rules.loading ? '불러오는 중…' : '불러오지 못했습니다.'}</div>
+      {!canEdit && <p className="small muted">수정은 지원사업 소관부서와 AX 주관부서가 함</p>}
+      {!rules.data ? <div className="page-loading">{rules.loading ? '불러오는 중…' : '불러오지 못함'}</div>
         : <RulesBody rules={rules.data} reload={() => void rules.reload()} canEdit={canEdit} />}
     </Card>
   )
@@ -40,7 +40,7 @@ function RulesBody({ rules, reload, canEdit }: { rules: RouteRules; reload: () =
   const remove = (p: RouteRuleProgram) => run(async () => {
     await deleteProgramRoute(p.program_id)
     setRemoving(null)
-    toast.show({ kind: 'success', title: '연계를 해제했습니다', message: p.name })
+    toast.show({ kind: 'success', title: '연계를 해제함', message: p.name })
     reload()
   })
   const form = (p: RouteRuleProgram) => (
@@ -83,7 +83,7 @@ function RulesBody({ rules, reload, canEdit }: { rules: RouteRules; reload: () =
         </tbody>
       </table>
       <h4>연계 기준 없음</h4>
-      {!unlinked.length ? <p className="small muted">모든 사업에 기준이 있습니다.</p> : (
+      {!unlinked.length ? <p className="small muted">모든 사업에 기준이 있음</p> : (
         <table className="table">
           <tbody>
             {unlinked.map((p) => canEdit && editing === p.program_id ? (
@@ -133,7 +133,7 @@ function RouteForm({ p, rules, onCancel, onSaved }:
       repeatable: rep,
       sort_order: Number(order) || 0,
     })
-    toast.show({ kind: 'success', title: '기준을 저장했습니다', message: p.name })
+    toast.show({ kind: 'success', title: '기준을 저장함', message: p.name })
     onSaved()
   })
 
