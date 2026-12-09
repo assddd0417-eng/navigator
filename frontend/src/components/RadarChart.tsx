@@ -76,8 +76,8 @@ export function RadarChart({ radar, compact = false, who = '우리 회사', labe
         </table>
         )}
         {!compact && hasAvg && (labelsOnly
-          ? <div className="small muted">입력한 회사 정보로 등록 기업 평균과 견준 결과입니다. 특허·인증·제품 등을 채우면 바뀝니다.</div>
-          : <div className="small muted">입력한 회사 정보로 계산한 0~100 점수입니다. 항목에 마우스를 올리면 계산 기준이 보입니다.</div>)}
+          ? <div className="small muted">입력한 회사 정보로 등록 기업 평균과 견준 결과임. 특허·인증·제품 등을 채우면 바뀜.</div>
+          : <div className="small muted">입력한 회사 정보로 계산한 0~100 점수임. 항목에 마우스를 올리면 계산 기준이 보임</div>)}
       </div>
     </div>
   )

@@ -75,7 +75,7 @@ async def _insert_requirement(conn: AsyncConnection, ann_id: int, document_id: i
         chunk = await (await conn.execute(
             "SELECT document_id, page_start FROM ax.document_chunk WHERE id = %s", (r.evidence.chunk_id,))).fetchone()
         if chunk is None or chunk["document_id"] != document_id:
-            raise _unprocessable(f"청크 {r.evidence.chunk_id} 는 이 공고의 원문이 아닙니다")
+            raise _unprocessable(f"청크 {r.evidence.chunk_id} 는 이 공고의 원문이 아님")
         evidence_id = await evidence_from_chunk(conn, r.evidence.chunk_id, r.evidence.quote,
                                                 r.evidence.page_start, r.evidence.page_end)
         quote = quote or r.evidence.quote
@@ -286,7 +286,7 @@ async def update_announcement(ann_id: int, body: AnnouncementUpdate,
             raise NotFound("공고", ann_id)
         start, end = data.get("receipt_start", cur["receipt_start"]), data.get("receipt_end", cur["receipt_end"])
         if start and end and end < start:
-            raise _unprocessable("접수 마감일이 접수 시작일보다 빠릅니다")
+            raise _unprocessable("접수 마감일이 접수 시작일보다 빠름")
         await update(conn, "announcement", ann_id, _jsonb_fields(data))
         await _changed(conn, ann_id)
     # 공개로 바뀔 때 구독 기업에 알림
@@ -370,7 +370,7 @@ async def create_from_text(body: AnnouncementFromText, user: CurrentUser = Depen
     no = (body.announcement_no or "").strip() or f"MAN-{datetime.now():%Y%m%d%H%M%S}"
     async with transaction(user.id, rid) as conn:
         if await (await conn.execute("SELECT 1 FROM ax.announcement WHERE announcement_no = %s", (no,))).fetchone():
-            raise HTTPException(status.HTTP_409_CONFLICT, f"이미 있는 공고 번호입니다: {no}")
+            raise HTTPException(status.HTTP_409_CONFLICT, f"이미 있는 공고 번호임: {no}")
         ann_id = await insert(conn, "announcement", {
             "announcement_no": no, "title": body.title, "agency_name": body.agency_name, "domain": body.domain,
             "source_url": body.source_url, "posted_on": body.posted_on, "body_text": body.body_text,
@@ -428,9 +428,9 @@ async def save_review(ann_id: int, body: AnnouncementReview, user: CurrentUser =
         a = await _announcement(conn, ann_id, user)
         start, end = data.get("receipt_start", a["receipt_start"]), data.get("receipt_end", a["receipt_end"])
         if start and end and end < start:
-            raise _unprocessable("접수 마감일이 접수 시작일보다 빠릅니다")
+            raise _unprocessable("접수 마감일이 접수 시작일보다 빠름")
         if body.publish and not body.requirements:
-            raise _unprocessable("지원 조건이 하나도 없으면 공개할 수 없습니다")
+            raise _unprocessable("지원 조건이 하나도 없으면 공개할 수 없음")
         if body.confirm:
             data["requirements_confirmed_by"] = user.id
         await update(conn, "announcement", ann_id, _jsonb_fields(data),

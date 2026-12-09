@@ -215,8 +215,8 @@ def extract_rules(text: str, posted_on: date | None = None) -> Extraction:
     ex = Extraction("rules", fields=extract_fields(text, posted_on), requirements=reqs,
                     tech_needs=extract_tech_needs(lines))
     for note in amount_notes(text):
-        ex.warnings.append(f"지원 한도 예외가 있습니다. 한도 칸은 일반 금액으로 넣었습니다: {note[:120]}")
-    ex.warnings.append("규칙으로는 자주 나오는 조건만 찾습니다. 원문을 보고 빠진 조건은 직접 추가하세요.")
+        ex.warnings.append(f"지원 한도 예외가 있음. 한도 칸은 일반 금액으로 넣음: {note[:120]}")
+    ex.warnings.append("규칙으로는 자주 나오는 조건만 찾음. 원문을 보고 빠진 조건은 직접 추가")
     return ex
 
 
@@ -463,7 +463,7 @@ def parse_llm_answer(raw: str, text: str, cert_codes: set[str], extractor: str) 
                 if not rule["any_of"]:
                     raise ValueError("인증 코드가 목록에 없음")
         except ValueError as e:
-            ex.warnings.append(f"'{desc[:40]}' 은(는) 규칙 형식이 맞지 않아 기타로 바꿨습니다 ({e})")
+            ex.warnings.append(f"'{desc[:40]}' 은(는) 규칙 형식이 맞지 않아 기타로 바꿈 ({e})")
             code, rule = "OTHER", {}
         quote = (str(r.get("source_quote") or "").strip() or None)
         ex.requirements.append(Suggestion(code, rule, bool(r.get("is_mandatory", True)), desc,
@@ -489,7 +489,7 @@ def parse_llm_answer(raw: str, text: str, cert_codes: set[str], extractor: str) 
                                   "is_core": bool(t.get("is_core", True))})
     missing = sum(1 for s in ex.requirements if s.source_quote and not s.quote_found)
     if missing:
-        ex.warnings.append(f"근거 문장 {missing}개는 공고문에서 그대로 찾지 못했습니다. 원문과 대조하세요.")
+        ex.warnings.append(f"근거 문장 {missing}개는 공고문에서 그대로 찾지 못함. 원문과 대조 필요")
     return ex
 
 
@@ -509,7 +509,7 @@ async def extract(text: str, posted_on: date | None, settings: Settings, codes: 
                   client: LLMClient | None = None) -> Extraction:
     if not text.strip():
         ex = Extraction("rules")
-        ex.warnings.append("공고문 글자가 없습니다. 본문을 붙여 넣거나 첨부를 확인하세요.")
+        ex.warnings.append("공고문 글자가 없음. 본문을 붙여 넣거나 첨부 확인 필요")
         return ex
     if client is None and wants_llm(settings):
         client = build_llm_client(settings)
@@ -523,6 +523,6 @@ async def extract(text: str, posted_on: date | None, settings: Settings, codes: 
         except (LLMError, ValueError) as e:
             log.warning("LLM 조건 추출 실패, 규칙으로 대신함: %s", e)
             ex = extract_rules(text, posted_on)
-            ex.warnings.insert(0, f"AI 추출에 실패해 규칙으로 뽑았습니다 ({str(e)[:120]})")
+            ex.warnings.insert(0, f"AI 추출에 실패해 규칙으로 뽑음 ({str(e)[:120]})")
             return ex
     return extract_rules(text, posted_on)

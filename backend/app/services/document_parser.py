@@ -65,16 +65,16 @@ class ParsedDocument:
 def parse_upload(data: bytes, filename: str, *, max_pages: int, chunk_max_chars: int) -> ParsedDocument:
     """파일 내용으로 형식을 판별해 파싱한다 (확장자보다 PDF 시그니처 우선)."""
     if not data:
-        raise ParseError("empty_file", "빈 파일입니다")
+        raise ParseError("empty_file", "빈 파일임")
     ext = PurePath(filename or "").suffix.lower()
     digest = hashlib.sha256(data).hexdigest()
     if b"%PDF-" in data[:1024]:  # 앞에 쓰레기 바이트가 붙은 PDF 도 허용 (pdfminer 와 같은 기준)
         return _parse_pdf(data, filename, digest, max_pages, chunk_max_chars)
     if ext == ".pdf":
-        raise ParseError("corrupt_pdf", "PDF 파일이 아니거나 손상되었습니다 (PDF 시그니처 없음)")
+        raise ParseError("corrupt_pdf", "PDF 파일이 아니거나 손상됨 (PDF 시그니처 없음)")
     if ext in (".txt", ".md", ".text", ""):
         return _parse_text(data, filename, digest, chunk_max_chars)
-    raise ParseError("unsupported_type", f"지원하지 않는 파일 형식입니다 ({ext}). PDF·TXT·MD 만 올릴 수 있습니다", 415)
+    raise ParseError("unsupported_type", f"지원하지 않는 파일 형식임 ({ext}). PDF·TXT·MD 만 올릴 수 있음", 415)
 
 
 # ---- PDF --------------------------------------------------------------------
@@ -88,9 +88,9 @@ def _parse_pdf(data: bytes, filename: str, digest: str, max_pages: int, chunk_ma
         with pdfplumber.open(io.BytesIO(data)) as pdf:
             doc.page_count = len(pdf.pages)
             if doc.page_count == 0:
-                raise ParseError("corrupt_pdf", "PDF 에 쪽이 없습니다")
+                raise ParseError("corrupt_pdf", "PDF 에 쪽이 없음")
             if doc.page_count > max_pages:
-                raise ParseError("too_many_pages", f"쪽 수({doc.page_count})가 최대 {max_pages}쪽을 넘습니다", 413)
+                raise ParseError("too_many_pages", f"쪽 수({doc.page_count})가 최대 {max_pages}쪽을 넘음", 413)
             for page in pdf.pages:
                 text = page.extract_text() or ""
                 page.close()  # 쪽 단위 캐시 해제 (큰 문서 메모리)
@@ -106,18 +106,18 @@ def _parse_pdf(data: bytes, filename: str, digest: str, max_pages: int, chunk_ma
     except PdfminerException as e:
         cause = e.args[0] if e.args else e
         if isinstance(cause, (PDFPasswordIncorrect, PDFEncryptionError)):
-            raise ParseError("encrypted_pdf", "암호가 걸린 PDF 입니다. 암호를 해제한 파일을 올려 주세요") from e
-        raise ParseError("corrupt_pdf", f"PDF 를 읽을 수 없습니다 (손상된 파일): {cause}") from e
+            raise ParseError("encrypted_pdf", "암호가 걸린 PDF 임. 암호를 해제한 파일 필요") from e
+        raise ParseError("corrupt_pdf", f"PDF 를 읽을 수 없음 (손상된 파일): {cause}") from e
     except Exception as e:  # pdfminer 는 손상 유형별로 다양한 예외를 낸다
-        raise ParseError("corrupt_pdf", f"PDF 를 읽을 수 없습니다 (손상된 파일): {type(e).__name__}") from e
+        raise ParseError("corrupt_pdf", f"PDF 를 읽을 수 없음 (손상된 파일): {type(e).__name__}") from e
 
     if not doc.chunks:
         raise ParseError("no_text_layer",
-                         f"PDF {doc.page_count}쪽 모두에서 텍스트를 찾지 못했습니다. 스캔 이미지 PDF 로 보이며, "
-                         "OCR 은 지원하지 않습니다. 텍스트가 포함된 PDF 를 올려 주세요")
+                         f"PDF {doc.page_count}쪽 모두에서 텍스트를 찾지 못함. 스캔 이미지 PDF 로 보이며, "
+                         "OCR 은 지원하지 않음. 텍스트가 포함된 PDF 필요")
     if doc.pages_without_text:
         doc.warnings.append(
-            f"텍스트가 없는 쪽 {len(doc.pages_without_text)}개는 제외했습니다 (스캔·이미지 쪽, OCR 미지원): "
+            f"텍스트가 없는 쪽 {len(doc.pages_without_text)}개는 제외함 (스캔·이미지 쪽, OCR 미지원): "
             f"{_page_ranges(doc.pages_without_text)}쪽")
     return doc
 
@@ -158,13 +158,13 @@ def _parse_text(data: bytes, filename: str, digest: str, chunk_max_chars: int) -
         except UnicodeDecodeError:
             continue
     else:
-        raise ParseError("invalid_encoding", "텍스트 인코딩을 알 수 없습니다 (UTF-8·CP949 만 지원)")
+        raise ParseError("invalid_encoding", "텍스트 인코딩을 알 수 없음 (UTF-8·CP949 만 지원)")
     if "\x00" in text:
-        raise ParseError("unsupported_type", "텍스트 파일이 아닙니다 (이진 파일)", 415)
+        raise ParseError("unsupported_type", "텍스트 파일이 아님 (이진 파일)", 415)
     paras = [re.sub(r"\s*\n\s*", " ", p).strip() for p in re.split(r"\n\s*\n", text.replace("\r\n", "\n"))]
     chunks = _pack([p for p in paras if p], chunk_max_chars)
     if not chunks:
-        raise ParseError("empty_file", "본문 텍스트가 없습니다")
+        raise ParseError("empty_file", "본문 텍스트가 없음")
     doc = ParsedDocument(filename, "text", "text", digest, None)
     doc.chunks = [ParsedChunk(c, None, None, {"paragraph_group": i, "parser": "text"}) for i, c in enumerate(chunks)]
     return doc

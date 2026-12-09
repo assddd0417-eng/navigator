@@ -154,14 +154,14 @@ def _answer(req: Requirement, c: CompanyFacts, question: str) -> Check:
         try:
             trl = int(v)
         except (TypeError, ValueError):
-            return Check("UNKNOWN", "TRL 답을 읽지 못함 (1~9 숫자로 답해 주세요)", question)
+            return Check("UNKNOWN", "TRL 답을 읽지 못함 (1~9 숫자로 입력)", question)
         ok = _in_range(trl, lo, hi)
         return Check("MET" if ok else "UNMET", f"답변: TRL {trl} (요건 TRL {_range_text(lo, hi, '')})",
                      detail={"trl": trl}, self_declared=True)
     if isinstance(v, bool):
         return Check("MET" if v else "UNMET", f"답변: {'충족' if v else '충족하지 않음'}",
                      detail={"answer": v}, self_declared=True)
-    return Check("UNKNOWN", "답을 읽지 못함 (예/아니오로 답해 주세요)", question)
+    return Check("UNKNOWN", "답을 읽지 못함 (예/아니오로 입력)", question)
 
 
 def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
@@ -170,7 +170,7 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
     if t == "COMPANY_SIZE":
         allowed = r["allowed"]
         if not c.company_size:
-            return _answer(req, c, f"기업 규모를 알려 주세요 (대상: {'·'.join(SIZE_KO[a] for a in allowed)})")
+            return _answer(req, c, f"기업 규모 입력 필요 (대상: {'·'.join(SIZE_KO[a] for a in allowed)})")
         sizes = effective_sizes(c, as_of)
         ok = bool(sizes & set(allowed))
         return Check("MET" if ok else "UNMET",
@@ -180,7 +180,7 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
     if t == "BUSINESS_AGE":
         lo, hi = r.get("min_years"), r.get("max_years")
         if not c.opened_on:
-            return _answer(req, c, f"개업일을 알려 주세요 (요건: 업력 {_range_text(lo, hi, '년')})")
+            return _answer(req, c, f"개업일 입력 필요 (요건: 업력 {_range_text(lo, hi, '년')})")
         age = years_between(c.opened_on, as_of)
         ok = _in_range(age, lo, hi)
         return Check("MET" if ok else "UNMET", f"업력 {age:.1f}년 ({as_of} 기준, 요건 {_range_text(lo, hi, '년')})",
@@ -189,7 +189,7 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
     if t == "REQUIRED_CERT":
         want = r["any_of"]
         if not c.certs:
-            return _answer(req, c, f"보유 인증을 입력해 주세요 (요건: {_certs(want)} 중 하나)")
+            return _answer(req, c, f"보유 인증 입력 필요 (요건: {_certs(want)} 중 하나)")
         have = [x for x in valid_certs(c, as_of) if x.code in want]
         if have:
             return Check("MET", f"{CERT_KO.get(have[0].code, have[0].code)} 보유 (유효)",
@@ -199,7 +199,7 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
         return Check("UNMET", why, detail={"expired": expired})
 
     if t == "MIN_CREDIT_GRADE":
-        q = "최근 신용평가등급(평가기관·등급·평가일)을 입력해 주세요"
+        q = "최근 신용평가등급(평가기관·등급·평가일) 입력 필요"
         valid = [x for x in c.credits if x.rank is not None and (x.valid_until is None or x.valid_until >= as_of)]
         if not valid:
             return _answer(req, c, q)
@@ -210,18 +210,18 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
 
     if t == "REGION":
         if not c.region:
-            return _answer(req, c, f"본사 소재 시·도를 알려 주세요 (대상: {'·'.join(r['allowed'])})")
+            return _answer(req, c, f"본사 소재 시·도 입력 필요 (대상: {'·'.join(r['allowed'])})")
         ok = c.region in r["allowed"]
         return Check("MET" if ok else "UNMET", f"본사 {c.region} (대상: {'·'.join(r['allowed'])})",
                      detail={"region": c.region})
 
     if t == "TRL":
-        return _answer(req, c, f"제안하실 기술의 기술성숙도(TRL 1~9)를 알려 주세요 (요건: TRL {_range_text(r.get('min'), r.get('max'), '')})")
+        return _answer(req, c, f"제안 기술의 기술성숙도(TRL 1~9) 입력 필요 (요건: TRL {_range_text(r.get('min'), r.get('max'), '')})")
 
     if t == "EMPLOYEE_COUNT":
         lo, hi = r.get("min"), r.get("max")
         if c.employee_count is None:
-            return _answer(req, c, f"상시 근로자 수를 알려 주세요 (요건: {_range_text(lo, hi, '명')})")
+            return _answer(req, c, f"상시 근로자 수 입력 필요 (요건: {_range_text(lo, hi, '명')})")
         ok = _in_range(c.employee_count, lo, hi)
         return Check("MET" if ok else "UNMET", f"직원 {c.employee_count}명 (요건 {_range_text(lo, hi, '명')})",
                      detail={"employee_count": c.employee_count})
@@ -229,13 +229,13 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
     if t == "REVENUE":
         lo, hi = r.get("min_krw"), r.get("max_krw")
         if c.revenue_krw is None:
-            return _answer(req, c, "최근 연매출을 알려 주세요")
+            return _answer(req, c, "최근 연매출 입력 필요")
         ok = _in_range(c.revenue_krw, lo, hi)
         return Check("MET" if ok else "UNMET", f"매출 요건 {'충족' if ok else '벗어남'}", detail={"meets": ok})
 
     if t == "BUSINESS_STATUS":
         if c.business_status == "UNKNOWN":
-            return _answer(req, c, "휴·폐업 여부를 확인할 수 없습니다. 국세청 진위확인 정보(대표자명·개업일)를 확인해 주세요")
+            return _answer(req, c, "휴·폐업 여부를 확인할 수 없음. 국세청 진위확인 정보(대표자명·개업일) 확인 필요")
         ok = c.business_status in r["allowed"]
         return Check("MET" if ok else "UNMET", f"사업자 상태 {STATUS_KO[c.business_status]}",
                      detail={"business_status": c.business_status})
@@ -250,7 +250,7 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
         kind = f"R&D 과제 {'주관' if role == 'LEAD' else '수행'} 이력"
         what = f"{kind} {n_min}건 이상"
         if not c.rnd:
-            return _answer(req, c, f"{what}이 필요합니다. 수행한 R&D 과제(과제명·기간·역할)가 있으면 입력해 주세요")
+            return _answer(req, c, f"{what}이 필요함. 수행한 R&D 과제(과제명·기간·역할)가 있으면 입력")
         hits = [x for x in c.rnd if (role is None or x.role == role)
                 and (within is None or (x.end_date and years_between(x.end_date, as_of) <= within))]
         ok = len(hits) >= n_min
@@ -260,7 +260,7 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
     if t == "PATENT":
         n_min, status, prefixes = r.get("min_count", 1), r.get("status"), r.get("ipc_prefixes") or []
         if not c.patents:
-            return _answer(req, c, "보유(출원 포함) 특허가 있으면 입력해 주세요")
+            return _answer(req, c, "보유(출원 포함) 특허가 있으면 입력")
         hits = [p for p in c.patents if p.status != "LAPSED" and (status is None or p.status == status)
                 and (not prefixes or any(code.replace(" ", "").startswith(px.replace(" ", ""))
                                          for code in p.ipc_codes for px in prefixes))]
@@ -303,7 +303,7 @@ def judge(req: Requirement, c: CompanyFacts, as_of: date) -> Check:
     if t == "EXPORT":
         lo = r.get("min_krw", 1)
         if c.export_krw is None:
-            return _answer(req, c, "최근 연도 수출 실적(금액)을 알려 주세요")
+            return _answer(req, c, "최근 연도 수출 실적(금액) 입력 필요")
         ok = c.export_krw >= lo
         return Check("MET" if ok else "UNMET", f"수출 실적 요건 {'충족' if ok else '미달'}", detail={"meets": ok})
 

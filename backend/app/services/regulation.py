@@ -47,7 +47,7 @@ def split_articles(text: str) -> list[dict]:
     return out
 
 
-NEGATED = re.compile(r"^\s*(에\s*관한\s*|관련\s*)?(내용|사항|규정|조항|대상)?\s*(은|는|이|가)?\s*(해당\s*)?(사항\s*)?(없습니다|없음|없다)")
+NEGATED = re.compile(r"^\s*(에\s*관한\s*|관련\s*)?(내용|사항|규정|조항|대상)?\s*(은|는|이|가)?\s*(해당\s*)?(사항\s*)?(없음|없습니다|없다)")
 
 
 def _found(pat: str, body: str) -> bool:
@@ -103,12 +103,12 @@ async def create(conn: AsyncConnection, data: dict, user_id: int, dept_id: int |
     if data["kind"] == "PROGRAM":
         if not data.get("program_id") or not await (await conn.execute(
                 "SELECT 1 FROM ax.program WHERE id = %s", (data["program_id"],))).fetchone():
-            raise ValueError("사업별 운영규정은 지원사업을 골라야 합니다")
+            raise ValueError("사업별 운영규정은 지원사업을 골라야 함")
     else:
         data["program_id"] = None
     articles = data.get("articles") or split_articles(data.get("text") or "")
     if not articles:
-        raise ValueError("조문이 없습니다")
+        raise ValueError("조문이 없음")
     row = await (await conn.execute(
         """INSERT INTO ax.regulation (title, kind, program_id, owner_dept_id, version_label, effective_on, source_url,
                                       created_by)

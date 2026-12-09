@@ -23,7 +23,7 @@ class CurrentUser:
 
 async def get_current_user(x_user_id: int | None = Header(default=None)) -> CurrentUser:
     if x_user_id is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "X-User-Id 헤더가 필요합니다")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "X-User-Id 헤더가 필요함")
     pool = await open_pool()
     async with pool.connection() as conn:
         row = await (await conn.execute(
@@ -35,7 +35,7 @@ async def get_current_user(x_user_id: int | None = Header(default=None)) -> Curr
             (x_user_id,),
         )).fetchone()
     if row is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "알 수 없거나 비활성화된 사용자입니다")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "알 수 없거나 비활성화된 사용자임")
     return CurrentUser(row["id"], row["name"], row["department_id"], row["clearance_code"], frozenset(row["roles"]))
 
 
@@ -46,7 +46,7 @@ def require_roles(*roles: str):
         if not user.has_any(*roles):
             names = {"STAFF": "기업지원 담당자", "PROGRAM_OWNER": "지원사업 소관부서", "AX_ADMIN": "AX 주관부서"}
             raise HTTPException(status.HTTP_403_FORBIDDEN,
-                                f"{'·'.join(names.get(r, r) for r in roles)}만 할 수 있습니다")
+                                f"{'·'.join(names.get(r, r) for r in roles)}만 할 수 있음")
         return user
 
     return checker

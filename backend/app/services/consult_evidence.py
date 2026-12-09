@@ -66,5 +66,5 @@ async def delete(conn: AsyncConnection, org_id: int, evidence_id: int) -> None:
     if row is None:
         raise LookupError(evidence_id)
     if row["uploaded_by"] is None:
-        raise PermissionError("기업이 올린 증빙은 기업 화면에서 지웁니다")
+        raise PermissionError("기업이 올린 증빙은 기업 화면에서 지움")
     await conn.execute("DELETE FROM ax.company_evidence WHERE id = %s", (evidence_id,))

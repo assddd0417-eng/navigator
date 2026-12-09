@@ -70,6 +70,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth 는 AuthProvider 안에서만 쓸 수 있습니다')
+  if (!ctx) throw new Error('useAuth 는 AuthProvider 안에서만 쓸 수 있음')
   return ctx
 }

@@ -16,7 +16,7 @@ from app.errors import NotFound
 from app.routers.navigator import manage_link
 from app.config import get_settings
 from app.services import (consult_evidence, consultation, criteria, dstate, eligibility_review, governance,
-                          report_pdf, route)
+                          report_pdf, route, support_import)
 from app.services.bizno import format_bizno
 from app.services.ratelimit import public_rate_limit
 
@@ -131,7 +131,7 @@ async def _require_company(conn, org_id: int, user: CurrentUser | None = None) -
             "SELECT 1 FROM ax.company_profile WHERE organization_id = %s", (org_id,))).fetchone():
         raise NotFound("기업 프로필", org_id)
     if user is not None and not await governance.can_view(conn, user, org_id):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "이 기업정보를 볼 권한이 없습니다")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "이 기업정보를 볼 권한이 없음")
 
 
 async def _require_consultation(conn, cid: int, user: CurrentUser) -> None:
@@ -241,6 +241,28 @@ async def route_rules(_: CurrentUser = Depends(require_roles(*governance.CRITERI
         return await route.rules(conn)
 
 
+@router.get("/consult/route/similar-sample")
+async def similar_sample(_: CurrentUser = Depends(require_roles(*governance.CRITERIA_READ))):
+    """유사 기업 계산 표본: 기업 수, 가상 기업 수, 지원 이력 건수."""
+    async with transaction() as conn:
+        return await support_import.sample_status(conn)
+
+
+@router.post("/consult/route/support-history")
+async def upload_support_history(file: UploadFile = File(..., description="지원사업 이력 CSV (사업자번호·사업명·연도·결과)"),
+                                 user: CurrentUser = Depends(require_roles(*governance.CRITERIA)),
+                                 rid: str = Depends(request_id)):
+    """지원사업 이력 CSV 를 기존 기업에 붙인다. 다음 성장경로 실행부터 유사 기업 계산에 쓰인다."""
+    data = await file.read(5 * 1024 * 1024 + 1)
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "파일이 5MB 를 넘음")
+    async with transaction(user.id, rid) as conn:
+        try:
+            return await support_import.import_csv(conn, data)
+        except support_import.ImportError_ as e:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
+
+
 @router.put("/consult/route/programs/{program_id}")
 async def save_route(program_id: int, body: ProgramRouteIn,
                      user: CurrentUser = Depends(require_roles(*governance.CRITERIA)),
@@ -289,7 +311,7 @@ async def request_status(req_id: int, body: RequestStatusIn, user: CurrentUser =
         if row is None:
             raise NotFound("상담 요청", req_id)
         if not await governance.can_view(conn, user, row["organization_id"]):
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "이 기업정보를 볼 권한이 없습니다")
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "이 기업정보를 볼 권한이 없음")
         try:
             return await consultation.set_request_status(conn, req_id, body.status, user.id)
         except LookupError:
@@ -531,9 +553,9 @@ async def evidence_add(org_id: int, file: UploadFile = File(..., description="�
     limit = get_settings().upload_max_mb * 1024 * 1024
     data = await file.read(limit + 1)
     if len(data) > limit:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"파일이 {get_settings().upload_max_mb}MB 를 넘습니다")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"파일이 {get_settings().upload_max_mb}MB 를 넘음")
     if not data:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "빈 파일입니다")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "빈 파일임")
     async with transaction(user.id, rid) as conn:
         await _require_company(conn, org_id, user)
         return await consult_evidence.add(conn, org_id, (file.filename or "보완자료").strip()[:300], data,

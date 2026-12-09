@@ -17,13 +17,13 @@ export function RegulationsPage() {
   return (
     <>
       <PageHeader title="운영규정·지침"
-        subtitle="공통운영규정과 사업별 운영지침을 조문 단위로 등록합니다. 참여제한 조문은 소관부서가 내용 확인을 누른 뒤부터 모든 공고 자격검토에 더해집니다." />
+        subtitle="공통운영규정과 사업별 운영지침을 조문 단위로 등록함. 참여제한 조문은 소관부서가 내용 확인을 누른 뒤부터 모든 공고 자격검토에 더해짐" />
       <SearchBox onPick={(id) => { setAdding(false); setSelected(id) }} />
       <div className="grid-side">
         <Card title="규정 목록" actions={canEdit && (
           <button className="btn btn-sm" onClick={() => { setAdding(true); setSelected(null) }}>새 규정 등록</button>
         )}>
-          {list.loading ? <div className="page-loading">불러오는 중…</div> : !list.data?.length ? <Empty>등록된 규정이 없습니다.</Empty> : (
+          {list.loading ? <div className="page-loading">불러오는 중…</div> : !list.data?.length ? <Empty>등록된 규정이 없음</Empty> : (
             <ul className="select-list">
               {list.data.map((g) => (
                 <li key={g.id}>
@@ -51,7 +51,7 @@ export function RegulationsPage() {
             <Detail key={selected} id={selected} canEdit={canEdit} onChanged={() => void list.reload()}
               onDeleted={() => { setSelected(null); void list.reload() }} />
           )}
-          {!adding && selected == null && <Card><Empty>왼쪽에서 규정을 고르세요.</Empty></Card>}
+          {!adding && selected == null && <Card><Empty>왼쪽에서 규정 선택</Empty></Card>}
         </div>
       </div>
     </>
@@ -73,7 +73,7 @@ function SearchBox({ onPick }: { onPick: (id: number) => void }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="예: 체납 중인 기업의 참여" aria-label="조문 검색" />
         <button className="btn" disabled={busy}>{busy ? '찾는 중…' : '검색'}</button>
       </form>
-      {hits && (!hits.length ? <p className="small muted">맞는 조문이 없습니다.</p> : (
+      {hits && (!hits.length ? <p className="small muted">맞는 조문이 없음</p> : (
         <ul className="small" style={{ marginTop: 10 }}>
           {hits.map((h) => (
             <li key={h.id}>
@@ -139,7 +139,7 @@ function NewRegulation({ onCreated, onCancel }: { onCreated: (id: number) => voi
   }
   return (
     <Card title="새 규정 등록">
-      <p className="small muted">전문을 붙여 넣고 조문 나누기로 나눈 결과를 확인하세요. 고친 조문이 그대로 저장됩니다.</p>
+      <p className="small muted">전문을 붙여 넣고 조문 나누기로 나눈 결과 확인. 고친 조문이 그대로 저장됨</p>
       <form className="form" onSubmit={submit}>
         <label>제목<input required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <div className="form-row">
@@ -162,14 +162,14 @@ function NewRegulation({ onCreated, onCancel }: { onCreated: (id: number) => voi
         </div>
         <label>원문 주소<input value={f.source_url} placeholder="https://" onChange={(e) => setF({ ...f, source_url: e.target.value })} /></label>
         <label>규정 전문<textarea required rows={12} value={f.text}
-          placeholder="제1조(목적) 형식으로 된 전문을 붙여 넣으세요"
+          placeholder="제1조(목적) 형식으로 된 전문 붙여 넣기"
           onChange={(e) => { setF({ ...f, text: e.target.value }); setArts(null) }} /></label>
         <div>
           <button type="button" className="btn" disabled={busy || !f.text.trim()} onClick={split}>조문 나누기</button>
         </div>
         {arts && (
           <>
-            <p className="small muted">조문 {arts.length}개. 참여제한에 해당하는 항목을 켜고 끄세요.</p>
+            <p className="small muted">조문 {arts.length}개. 참여제한 해당 항목 켜기 · 끄기</p>
             <ArticleTable arts={arts} onChange={setArts} />
           </>
         )}
@@ -206,7 +206,7 @@ function Detail({ id, canEdit, onChanged, onDeleted }:
   const [confirmDel, setConfirmDel] = useState(false)
   const g = reg.data
   if (reg.loading && !g) return <Card><div className="page-loading">불러오는 중…</div></Card>
-  if (!g) return <Card><Empty>규정을 불러오지 못했습니다.</Empty></Card>
+  if (!g) return <Card><Empty>규정을 불러오지 못함</Empty></Card>
   const done = () => { void reg.reload(); onChanged() }
   return (
     <>
@@ -218,7 +218,7 @@ function Detail({ id, canEdit, onChanged, onDeleted }:
         <div style={{ margin: '8px 0' }}>
           {g.confirmed_at
             ? <span className="badge badge-ok">확인 {fmtDay(g.confirmed_at)}{g.confirmed_by_name ? ` · ${g.confirmed_by_name}` : ''}</span>
-            : <><span className="badge badge-warn">확인 전</span> <span className="small muted">내용 확인을 누르기 전에는 판정에 쓰지 않습니다.</span></>}
+            : <><span className="badge badge-warn">확인 전</span> <span className="small muted">내용 확인을 누르기 전에는 판정에 쓰지 않음</span></>}
           {!g.is_active && <> <span className="badge badge-muted">사용 안 함</span></>}
         </div>
         {canEdit && (
@@ -258,7 +258,7 @@ function Articles({ reg, canEdit, onSaved }: { reg: Regulation; canEdit: boolean
         {busy ? '저장 중…' : '조문 저장'}
       </button>
     )}>
-      {canEdit && <p className="small muted">조문을 고치면 확인일이 지워져 다시 확인해야 합니다.</p>}
+      {canEdit && <p className="small muted">조문을 고치면 확인일이 지워져 다시 확인해야 함</p>}
       {arts.map((a, i) => (
         <div key={reg.articles[i]?.id ?? i} style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
           <strong>{a.article_no}{a.title ? `(${a.title})` : ''}</strong>

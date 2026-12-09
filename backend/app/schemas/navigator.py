@@ -24,7 +24,7 @@ class PatentIn(BaseModel):
     @model_validator(mode="after")
     def _registered_needs_no(self):
         if self.status == "REGISTERED" and not self.registration_no:
-            raise ValueError("등록 특허는 등록번호가 필요합니다")
+            raise ValueError("등록 특허는 등록번호가 필요함")
         return self
 
 

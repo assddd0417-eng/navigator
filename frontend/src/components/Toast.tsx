@@ -20,12 +20,12 @@ const ToastContext = createContext<ToastApi | null>(null)
 
 /** CHECK·FK 제약은 PostgreSQL 영어 메시지가 그대로 오므로 시연에 나올 만한 것만 한국어로 바꾼다. (트리거 메시지는 이미 한국어) */
 const CONSTRAINT_REASONS: Record<string, string> = {
-  planning_demand_check: '요구 TRL 최소값이 최대값보다 클 수 없습니다.',
+  planning_demand_check: '요구 TRL 최소값이 최대값보다 클 수 없음',
 }
 
 function reasonOf(e: ApiError): string {
   if (!e.constraint) return e.detail
-  return CONSTRAINT_REASONS[e.constraint] ?? '입력값이 정해진 규칙에 맞지 않습니다.'
+  return CONSTRAINT_REASONS[e.constraint] ?? '입력값이 정해진 규칙에 맞지 않음'
 }
 
 /** API 오류를 비전공자도 이해할 수 있는 문장으로 바꾼다. 서버의 한국어 사유(detail)는 그대로 덧붙인다. */
@@ -33,29 +33,29 @@ export function describeApiError(e: ApiError): Omit<Toast, 'id'> {
   const meta = e.requestId ? `문의 시 알려 줄 번호: ${e.requestId}` : undefined
   switch (e.status) {
     case 0:
-      return { kind: 'error', title: '서버에 연결하지 못했습니다', message: '잠시 뒤 다시 시도해 주세요. 계속되면 시스템 담당자에게 문의하세요.' }
+      return { kind: 'error', title: '서버에 연결하지 못함', message: '잠시 뒤 다시 시도. 계속되면 시스템 담당자에게 문의' }
     case 401:
-      return { kind: 'error', title: '다시 로그인해 주세요', message: e.detail, meta }
+      return { kind: 'error', title: '다시 로그인 필요', message: e.detail, meta }
     case 403:
       return {
         kind: 'forbidden',
-        title: '권한이 없습니다',
+        title: '권한이 없음',
         message: e.detail,
         meta,
       }
     case 404:
-      return { kind: 'error', title: '찾는 내용이 없습니다', message: '삭제됐거나 볼 권한이 없는 항목일 수 있습니다.', meta }
+      return { kind: 'error', title: '찾는 내용이 없음', message: '삭제됐거나 볼 권한이 없는 항목일 수 있음', meta }
     case 409:
-      return { kind: 'error', title: '처리할 수 없습니다', message: e.detail, meta }
+      return { kind: 'error', title: '처리할 수 없음', message: e.detail, meta }
     case 422:
       return {
         kind: 'error',
-        title: '입력 내용을 확인해 주세요',
+        title: '입력 내용 확인 필요',
         message: reasonOf(e),
         meta,
       }
     default:
-      return { kind: 'error', title: '서버에서 문제가 생겼습니다', message: '잠시 뒤 다시 시도해 주세요.', meta }
+      return { kind: 'error', title: '서버 오류', message: '잠시 뒤 다시 시도', meta }
   }
 }
 
@@ -100,6 +100,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): ToastApi {
   const ctx = useContext(ToastContext)
-  if (!ctx) throw new Error('useToast 는 ToastProvider 안에서만 쓸 수 있습니다')
+  if (!ctx) throw new Error('useToast 는 ToastProvider 안에서만 쓸 수 있음')
   return ctx
 }

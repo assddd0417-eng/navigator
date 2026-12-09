@@ -18,11 +18,11 @@ export function PastPanel({ token, onOpenCurrent, onEditProfile }: {
       res && <span className="small muted">{fmtDay(res.closed_since)} 이후 마감된 공고</span>
     }>
       <div className="notice small">
-        지금 입력된 회사 정보로 마감된 공고를 다시 판정한 결과입니다. 마감 당시 회사 상황과 다를 수 있으니
-        다음 회차를 준비하는 참고로 봐 주세요.
+        지금 입력된 회사 정보로 마감된 공고를 다시 판정한 결과임. 마감 당시 회사 상황과 다를 수 있으니
+        다음 회차 준비용 참고 자료
       </div>
       {!res ? <div className="page-loading">불러오는 중…</div> : res.recommendations.length === 0 ? (
-        <div className="empty">최근 마감된 공고 중 조건이 맞는 사업이 없습니다.</div>
+        <div className="empty">최근 마감된 공고 중 조건이 맞는 사업이 없음</div>
       ) : (
         <GroupedMatches run={res} audience="company" verdictText={PAST_VERDICT_TEXT}
           hints={{ ELIGIBLE: '필수 조건을 모두 충족했던 공고', NEEDS_INFO: '회사 정보를 더 채우면 판정할 수 있는 공고' }}

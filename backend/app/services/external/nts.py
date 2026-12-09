@@ -42,15 +42,15 @@ class MockNtsConnector:
         req = {"b_no": b_no, "start_dt": start_dt, "p_nm": representative_name}
         rec = self.registry.get(b_no)
         if rec is None:
-            raw = {"request_param": req, "valid": "02", "valid_msg": "확인할 수 없습니다."}
-            return BizVerifyResult("UNVERIFIED", "UNKNOWN", "국세청 등록부에서 확인할 수 없어 미확인으로 저장합니다", raw)
+            raw = {"request_param": req, "valid": "02", "valid_msg": "확인할 수 없음"}
+            return BizVerifyResult("UNVERIFIED", "UNKNOWN", "국세청 등록부에서 확인할 수 없어 미확인으로 저장함", raw)
         status = {"b_no": b_no, "b_stt_cd": rec["b_stt_cd"], "tax_type": rec.get("tax_type", "")}
         biz_status = _STATUS.get(rec["b_stt_cd"], "UNKNOWN")
         if rec["p_nm"].strip() == representative_name.strip() and rec["start_dt"] == start_dt:
             raw = {"request_param": req, "valid": "01", "status": status}
             return BizVerifyResult("VERIFIED", biz_status, "국세청 진위확인 통과", raw)
-        raw = {"request_param": req, "valid": "02", "valid_msg": "확인할 수 없습니다."}
-        return BizVerifyResult("FAILED", "UNKNOWN", "대표자명 또는 개업일이 국세청 등록 정보와 다릅니다", raw)
+        raw = {"request_param": req, "valid": "02", "valid_msg": "확인할 수 없음"}
+        return BizVerifyResult("FAILED", "UNKNOWN", "대표자명 또는 개업일이 국세청 등록 정보와 다름", raw)
 
 
     def status(self, b_nos: list[str]) -> list[dict[str, Any]]:
@@ -77,8 +77,8 @@ class LiveNtsConnector:
         # 등록부에 번호가 있는지 상태조회로 구분 (있으면 불일치, 없으면 확인 불가)
         known = self.status([b_no])[0].get("b_stt_cd")
         if known:
-            return BizVerifyResult("FAILED", "UNKNOWN", "대표자명 또는 개업일이 국세청 등록 정보와 다릅니다", item)
-        return BizVerifyResult("UNVERIFIED", "UNKNOWN", "국세청 등록부에서 확인할 수 없어 미확인으로 저장합니다", item)
+            return BizVerifyResult("FAILED", "UNKNOWN", "대표자명 또는 개업일이 국세청 등록 정보와 다름", item)
+        return BizVerifyResult("UNVERIFIED", "UNKNOWN", "국세청 등록부에서 확인할 수 없어 미확인으로 저장함", item)
 
     def status(self, b_nos: list[str]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []

@@ -31,8 +31,8 @@ export function CriteriaPage() {
   const view = useAsync(getCriteria, [])
   return (
     <>
-      <PageHeader title="판정기준" subtitle="공고문 점검 항목과 적합도 판정 기준입니다. 소관부서 협의로 정하고 모든 공고에 공통 적용합니다." />
-      {view.loading ? <div className="page-loading">불러오는 중…</div> : !view.data ? <Card><Empty>불러오지 못했습니다.</Empty></Card> : (
+      <PageHeader title="판정기준" subtitle="공고문 점검 항목과 적합도 판정 기준임. 소관부서 협의로 정하고 모든 공고에 공통 적용함" />
+      {view.loading ? <div className="page-loading">불러오는 중…</div> : !view.data ? <Card><Empty>불러오지 못함</Empty></Card> : (
         <CriteriaEditor key={view.data.active.version ?? 0} view={view.data} canEdit={canEdit} onChanged={() => void view.reload()} />
       )}
     </>
@@ -56,16 +56,16 @@ function CriteriaEditor({ view, canEdit, onChanged }: { view: CriteriaView; canE
   const save = () => run(async () => {
     try {
       await saveCriteria({ ...nums, check_items: items.map(({ item, content, kind }) => ({ item: item.trim(), content: content.trim(), kind })), note: note.trim() || undefined })
-      toast.show({ kind: 'success', title: '새 버전으로 저장했습니다' })
+      toast.show({ kind: 'success', title: '새 버전으로 저장함' })
       onChanged()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '저장하지 못했습니다')
+      setError(e instanceof Error ? e.message : '저장하지 못함')
       throw e
     }
   })
   const activate = (v: number) => run(async () => {
     await activateCriteria(v)
-    toast.show({ kind: 'success', title: `v${v}을 사용합니다` })
+    toast.show({ kind: 'success', title: `v${v}을 사용함` })
     onChanged()
   })
 
@@ -123,7 +123,7 @@ function CriteriaEditor({ view, canEdit, onChanged }: { view: CriteriaView; canE
                 </button>
               </div>
             </>
-          ) : <p className="small muted">수정은 소관부서와 AX 주관부서만 할 수 있습니다.</p>}
+          ) : <p className="small muted">수정은 소관부서와 AX 주관부서만 할 수 있음</p>}
         </div>
       </Card>
 

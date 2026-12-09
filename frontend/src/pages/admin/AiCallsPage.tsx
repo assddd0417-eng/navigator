@@ -18,7 +18,7 @@ export function AiCallsPage() {
   const st = calls.data?.stats
   return (
     <>
-      <PageHeader title="AI 호출 기록" subtitle="AI에 보낸 요청과 결과, 막은 판단을 확인합니다." />
+      <PageHeader title="AI 호출 기록" subtitle="AI에 보낸 요청과 결과, 막은 판단을 확인함" />
       {st && (
         <div className="form-row" style={{ marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
           <span className="badge badge-muted">전체 {st.total}</span>
@@ -31,7 +31,7 @@ export function AiCallsPage() {
       )}
       {calls.data?.per_task && (
         <Card title="상담 업무별 AI 호출">
-          <p className="small muted">기준은 상담 1건당 호출 수 (진단은 AI를 쓰지 않음). AI 판단을 켜고 실행한 상담만 셉니다.</p>
+          <p className="small muted">기준은 상담 1건당 호출 수 (진단은 AI를 쓰지 않음). AI 판단을 켜고 실행한 상담만 셈.</p>
           <table className="table">
             <thead><tr><th>상담 업무</th><th>기준</th><th>상담 수</th><th>호출 수</th><th>상담 1건 최대</th><th>판정</th></tr></thead>
             <tbody>
@@ -56,7 +56,7 @@ export function AiCallsPage() {
           {PURPOSES.map((p) => <option key={p.code} value={p.code}>{p.label}</option>)}
         </select>
       }>
-        {calls.loading ? <div className="page-loading">불러오는 중…</div> : !calls.data?.items.length ? <Empty>호출 기록이 없습니다.</Empty> : (
+        {calls.loading ? <div className="page-loading">불러오는 중…</div> : !calls.data?.items.length ? <Empty>호출 기록이 없음</Empty> : (
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>시각</th><th>목적</th><th>상담</th><th>기업</th><th>공고</th><th>프롬프트</th><th>모델</th><th>상태</th><th>차단</th><th>응답(ms)</th></tr></thead>

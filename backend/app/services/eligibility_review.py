@@ -194,7 +194,7 @@ async def review(conn: AsyncConnection, org_id: int, *, concern: str | None = No
                                           "state_label": diagnosis["state_label"], "areas": area_scores},
         "summary": {k: sum(r["verdict"] == k for r in results) for k in Q1_KO},
         "results": results,
-        "notice": "판정 결과는 상담 참고자료입니다. 최종 자격 판정은 담당자가 확정합니다.",
+        "notice": "판정 결과는 상담 참고자료임. 최종 자격 판정은 담당자가 확정함",
         "ai_mode": "llm" if use_ai else "rules",
         "fit_rule": {k: crit[k] for k in (*criteria.NUMBERS, "version")},
     }

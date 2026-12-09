@@ -94,7 +94,7 @@ export function ConsultPage() {
       setRoute(await growthRoute(orgId!, { concern: c, include_closed: includeClosed }))
       setTab('route')
     }
-    toast.show({ kind: 'success', title: '진단을 저장했습니다', message: '진단 이력에서 볼 수 있습니다.' })
+    toast.show({ kind: 'success', title: '진단을 저장함', message: '진단 이력에서 볼 수 있음' })
   })
 
   const saveDraft = () => run(async () => {
@@ -105,7 +105,7 @@ export function ConsultPage() {
     setTab('report')
     setConsultKey((k) => k + 1)
     void requests.reload()
-    toast.show({ kind: 'success', title: '상담결과서 초안을 저장했습니다', message: '내용을 고친 뒤 확정합니다.' })
+    toast.show({ kind: 'success', title: '상담결과서 초안을 저장함', message: '내용을 고친 뒤 확정함' })
   })
   const openConsultation = (id: number) => run(async () => {
     setConsultation(await getConsultation(id))
@@ -120,7 +120,7 @@ export function ConsultPage() {
   return (
     <>
       <PageHeader eyebrow="AI 서비스 포털 › 방산기업 성장경로" title="방산기업 성장경로 상담"
-        subtitle="기업과 검토 업무를 고르면 성장준비도 진단, 자격요건 검토, 단계별 성장경로를 근거와 함께 보여 줍니다." />
+        subtitle="기업과 검토 업무를 고르면 성장준비도 진단, 자격요건 검토, 단계별 성장경로를 근거와 함께 보여 줌" />
       <div className="grid-side">
         <Card title={<><span className="step-label" style={{ display: 'block' }}>1단계</span>기업 및 수행 업무 선택</>}>
           <RequestList items={requests.data} loading={requests.loading} orgId={orgId} company={company}
@@ -128,7 +128,7 @@ export function ConsultPage() {
           <form className="form-row" style={{ marginBottom: 10 }} onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()) }}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="상호 또는 사업자번호" aria-label="기업 검색" />
           </form>
-          {companies.loading ? <div className="page-loading">불러오는 중…</div> : !companies.data?.length ? <Empty>{query ? `‘${query}’에 맞는 기업이 없습니다.` : '기업이 없습니다.'}</Empty> : (
+          {companies.loading ? <div className="page-loading">불러오는 중…</div> : !companies.data?.length ? <Empty>{query ? `‘${query}’에 맞는 기업이 없음` : '기업이 없음'}</Empty> : (
             <ul className="select-list">
               {companies.data.map((c) => <CompanyButton key={c.organization_id} c={c} on={c.organization_id === orgId}
                 onClick={() => {
@@ -148,11 +148,11 @@ export function ConsultPage() {
             ))}
           </ul>
           {orgId != null && <EvidenceBlock key={orgId} orgId={orgId} checked={evidenceIds} onChecked={setEvidenceIds} />}
-          {requestId != null && <div className="small muted" style={{ marginTop: 10 }}>상담 요청 {requestId}번에 연결됩니다.</div>}
+          {requestId != null && <div className="small muted" style={{ marginTop: 10 }}>상담 요청 {requestId}번에 연결됨</div>}
           {(
             <label className="small muted" style={{ display: 'block', margin: '14px 0 6px' }}>상담 내용 (애로사항·관심분야)
               <textarea rows={3} value={concern} onChange={(e) => setConcern(e.target.value)} maxLength={2000}
-                placeholder="사업 목적 부합 평가에 씁니다. 비워도 됩니다." />
+                placeholder="사업 목적 부합 평가에 씀. 비워도 됨" />
               {concern.length > 1800 && <span className="small muted">{concern.length}/2000자</span>}
             </label>
           )}
@@ -169,7 +169,7 @@ export function ConsultPage() {
 
         <div className="stack">
           <div className="step-label" style={{ marginBottom: -8 }}>2단계 결과 화면</div>
-          {orgId == null ? <Card><Empty>왼쪽에서 상담할 기업을 고르세요.</Empty></Card> : (
+          {orgId == null ? <Card><Empty>왼쪽에서 상담할 기업 선택</Empty></Card> : (
             <>
               <AccessLine orgId={orgId} name={company?.name ?? result?.company_name ?? ''} />
               {result && (
@@ -190,19 +190,19 @@ export function ConsultPage() {
                 <DstatePanel result={result} company={company} onChange={setResult} orgId={orgId} />
               ))}
               {tab === 'qualify' && (elig ? <EligibilityPanel data={elig} />
-                : <Card><Empty>검토 업무 B를 고르고 실행하면 결과가 나옵니다.</Empty></Card>)}
+                : <Card><Empty>검토 업무 B를 고르고 실행하면 결과가 나옴</Empty></Card>)}
               {tab === 'route' && (route ? <RoutePanel data={route} />
-                : <Card><Empty>검토 업무 C를 고르고 실행하면 결과가 나옵니다.</Empty></Card>)}
+                : <Card><Empty>검토 업무 C를 고르고 실행하면 결과가 나옴</Empty></Card>)}
               {tab === 'report' && (consultation && consultation.organization_id === orgId
                 ? <ConsultReportPanel key={`${consultation.id}-${consultKey}`} data={consultation}
                   onChange={(c) => { setConsultation(c); setConsultKey((k) => k + 1); void requests.reload() }} />
-                : <Card><Empty>결과를 저장하거나 아래 상담 이력에서 고르면 상담결과서가 열립니다.</Empty></Card>)}
+                : <Card><Empty>결과를 저장하거나 아래 상담 이력에서 고르면 상담결과서가 열림</Empty></Card>)}
               <ConsultHistoryCard key={`c-${orgId}-${consultKey}`} orgId={orgId} onOpen={(id) => void openConsultation(id)} />
               {tab === 'dstate' && <HistoryCard key={`${orgId}-${histKey}`} orgId={orgId} />}
             </>
           )}
           <RulesCard />
-          <p className="small muted">진단 결과는 상담 참고자료입니다. 확정과 기업 안내는 담당자가 판단합니다.</p>
+          <p className="small muted">진단 결과는 상담 참고자료임. 확정과 기업 안내는 담당자가 판단함</p>
         </div>
       </div>
     </>
@@ -221,7 +221,7 @@ function EvidenceBlock({ orgId, checked, onChecked }: { orgId: number; checked: 
     setFile(null); setNote(''); setInputKey((k) => k + 1)
     onChecked([...checked, e.id])
     await list.reload()
-    toast.show({ kind: 'success', title: '보완자료를 올렸습니다' })
+    toast.show({ kind: 'success', title: '보완자료 올림' })
   })
   const remove = (e: ConsultEvidence) => run(async () => {
     await deleteConsultEvidence(orgId, e.id)
@@ -232,7 +232,7 @@ function EvidenceBlock({ orgId, checked, onChecked }: { orgId: number; checked: 
   return (
     <div style={{ marginTop: 14 }}>
       <div className="small muted" style={{ marginBottom: 6 }}>보완자료 (선택)</div>
-      {list.loading ? <div className="small muted">불러오는 중…</div> : !list.data?.length ? <div className="small muted">올라온 보완자료가 없습니다.</div> : (
+      {list.loading ? <div className="small muted">불러오는 중…</div> : !list.data?.length ? <div className="small muted">올라온 보완자료가 없음</div> : (
         <ul className="select-list" style={{ maxHeight: 240 }}>
           {list.data.map((e) => (
             <li key={e.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, padding: '4px 0' }}>
@@ -255,7 +255,7 @@ function EvidenceBlock({ orgId, checked, onChecked }: { orgId: number; checked: 
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="메모 (선택)" aria-label="보완자료 메모" maxLength={500} />
         <button className="btn btn-sm" disabled={busy || !file} onClick={() => void upload()}>{busy ? '올리는 중…' : '올리기'}</button>
       </div>
-      <p className="small muted" style={{ marginTop: 6 }}>인증서·수출실적·보유기술 자료를 올리면 글자와 찾은 값만 남깁니다. 값은 진단 변수에서 확인해 넣습니다.</p>
+      <p className="small muted" style={{ marginTop: 6 }}>인증서·수출실적·보유기술 자료를 올리면 글자와 찾은 값만 남김. 값은 진단 변수에서 확인해 넣음</p>
     </div>
   )
 }
@@ -265,7 +265,7 @@ function AccessLine({ orgId, name }: { orgId: number; name: string }) {
   return (
     <div className="access-line">
       <strong>{name}</strong>
-      {' · 열람 범위: '}{acc.data ? acc.data.text : acc.loading ? '확인 중…' : '확인하지 못했습니다.'}
+      {' · 열람 범위: '}{acc.data ? acc.data.text : acc.loading ? '확인 중…' : '확인하지 못함'}
     </div>
   )
 }
@@ -310,7 +310,7 @@ function DstatePanel({ result, company, orgId, onChange }:
         <h4>진단결과 요약</h4>
         <p>{result.summary}</p>
         {result.missing.length > 0 && (
-          <div className="notice">미확보 변수 {result.missing.length}개는 추정하지 않고 비워 두었습니다. 값을 확인하면 점수가 달라질 수 있습니다.</div>
+          <div className="notice">미확보 변수 {result.missing.length}개는 추정하지 않고 비워 둠. 값을 확인하면 점수가 달라질 수 있음</div>
         )}
         <div className="grid-2" style={{ marginTop: 14 }}>
           <div>
@@ -385,7 +385,7 @@ function VariablesCard({ vars, orgId, onSaved }: { vars: DstateVariable[]; orgId
   const save = () => run(async () => {
     onSaved(await saveStaffDstateValues(orgId, values))
     setDrafts({})
-    toast.show({ kind: 'success', title: '값을 저장했습니다', message: '진단 결과를 다시 계산했습니다.' })
+    toast.show({ kind: 'success', title: '값을 저장함', message: '진단 결과를 다시 계산함' })
   })
   return (
     <Card title="진단 변수" actions={
@@ -393,7 +393,7 @@ function VariablesCard({ vars, orgId, onSaved }: { vars: DstateVariable[]; orgId
         {busy ? '저장 중…' : count ? `${count}개 저장` : '저장'}
       </button>
     }>
-      <p className="small muted">확인되지 않은 값은 추정하지 않고 미확보로 둡니다. 담당자가 입력한 값이 기업 답변보다 먼저 쓰입니다.</p>
+      <p className="small muted">확인되지 않은 값은 추정하지 않고 미확보로 둠. 담당자가 입력한 값이 기업 답변보다 먼저 쓰임</p>
       <table className="table">
         <thead><tr><th>변수</th><th>값</th><th>출처</th><th>확인일</th><th>영역</th></tr></thead>
         <tbody>
@@ -412,7 +412,7 @@ function VariablesCard({ vars, orgId, onSaved }: { vars: DstateVariable[]; orgId
                     </span>
                   ) : v.missing ? <span className="badge badge-warn">미확보</span> : v.display}
                   {editable && v.missing && drafts[v.code] === undefined && <> <span className="badge badge-warn">미확보</span></>}
-                  {!editable && <div className="small muted">회사 정보에서 고칩니다</div>}
+                  {!editable && <div className="small muted">회사 정보에서 고침</div>}
                 </td>
                 <td className="small">{v.source_label ?? '–'}</td>
                 <td className="small">{v.checked_on ?? '–'}</td>
@@ -430,7 +430,7 @@ function HistoryCard({ orgId }: { orgId: number }) {
   const hist = useAsync(() => getDiagnosisHistory(orgId), [orgId])
   return (
     <Card title="진단 이력">
-      {hist.loading ? <div className="page-loading">불러오는 중…</div> : !hist.data?.length ? <Empty>저장된 진단이 없습니다.</Empty> : (
+      {hist.loading ? <div className="page-loading">불러오는 중…</div> : !hist.data?.length ? <Empty>저장된 진단이 없음</Empty> : (
         <table className="table">
           <thead><tr><th>일시</th><th className="num">종합</th><th>상태유형</th><th>우선 보완영역</th><th>담당자</th></tr></thead>
           <tbody>
@@ -455,7 +455,7 @@ function RulesCard() {
   const rules = useAsync(() => (open ? getDstateRules() : Promise.resolve(null)), [open])
   return (
     <Card title="진단 기준" actions={<button className="btn btn-sm" onClick={() => setOpen(!open)}>{open ? '접기' : '펼치기'}</button>}>
-      {!open ? <p className="small muted">영역별 산정식과 상태유형 조건을 볼 수 있습니다.</p>
+      {!open ? <p className="small muted">영역별 산정식과 상태유형 조건을 볼 수 있음</p>
         : !rules.data ? <div className="page-loading">불러오는 중…</div> : (
           <>
             <h4>영역별 산정식</h4>
@@ -489,7 +489,7 @@ function RequestList({ items, loading, orgId, company, requestId, onPick, onChan
     await createConsultRequest(orgId!, { concern: concern.trim(), interest: interest.trim() || undefined })
     setConcern(''); setInterest(''); setAdding(false)
     onChanged()
-    toast.show({ kind: 'success', title: '상담 요청을 등록했습니다' })
+    toast.show({ kind: 'success', title: '상담 요청을 등록함' })
   })
   const cancel = (id: number) => run(async () => {
     await setConsultRequestStatus(id, 'CANCELED')
@@ -500,17 +500,17 @@ function RequestList({ items, loading, orgId, company, requestId, onPick, onChan
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span className="small muted">상담 요청</span>
         <button className="link-btn small" disabled={orgId == null} onClick={() => setAdding(!adding)}
-          title={orgId == null ? '기업을 먼저 고르세요' : undefined}>{adding ? '닫기' : '요청 등록'}</button>
+          title={orgId == null ? '기업 먼저 선택' : undefined}>{adding ? '닫기' : '요청 등록'}</button>
       </div>
       {adding && (
         <div className="stack" style={{ margin: '6px 0' }}>
-          <div className="small muted">{company?.name ?? '선택한 기업'}의 요청으로 등록합니다.</div>
+          <div className="small muted">{company?.name ?? '선택한 기업'}의 요청으로 등록함</div>
           <textarea rows={2} value={concern} onChange={(e) => setConcern(e.target.value)} placeholder="애로사항 (필수)" aria-label="애로사항" />
           <input value={interest} onChange={(e) => setInterest(e.target.value)} placeholder="관심 지원사업" aria-label="관심 지원사업" />
           <button className="btn btn-sm" disabled={busy || !concern.trim()} onClick={() => void add()}>등록</button>
         </div>
       )}
-      {loading ? <div className="small muted">불러오는 중…</div> : !open.length ? <div className="small muted">대기 중인 요청이 없습니다.</div> : (
+      {loading ? <div className="small muted">불러오는 중…</div> : !open.length ? <div className="small muted">대기 중인 요청이 없음</div> : (
         <ul className="select-list" style={{ maxHeight: 220, marginTop: 6 }}>
           {open.map((r) => (
             <li key={r.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 4 }}>
@@ -532,7 +532,7 @@ function ConsultHistoryCard({ orgId, onOpen }: { orgId: number; onOpen: (id: num
   const hist = useAsync(() => getConsultationHistory(orgId), [orgId])
   return (
     <Card title="상담 이력">
-      {hist.loading ? <div className="page-loading">불러오는 중…</div> : !hist.data?.length ? <Empty>저장된 상담이 없습니다.</Empty> : (
+      {hist.loading ? <div className="page-loading">불러오는 중…</div> : !hist.data?.length ? <Empty>저장된 상담이 없음</Empty> : (
         <table className="table">
           <thead><tr><th>일시</th><th>업무</th><th>상태</th><th className="num">종합</th><th>상태유형</th><th className="num">신청 가능</th><th>수정</th><th>담당자</th></tr></thead>
           <tbody>

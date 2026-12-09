@@ -16,9 +16,9 @@ const DEMO = [
 ]
 
 const STEPS = [
-  ['사업자번호로 조회', '공개 정보로 지원 가능한 공고를 먼저 보여 줍니다.'],
-  ['회사 정보 보완', '특허·매출은 공공데이터로 자동으로 채우고, 인증·R&D 이력은 직접 입력합니다.'],
-  ['새 공고 알림', '조건에 맞는 공고가 올라오면 이메일로 알립니다.'],
+  ['사업자번호로 조회', '공개 정보로 지원 가능한 공고를 먼저 보여 줌'],
+  ['회사 정보 보완', '특허·매출은 공공데이터로 채우고, 인증·R&D 이력은 직접 입력함'],
+  ['새 공고 알림', '조건에 맞는 공고가 올라오면 이메일로 알림'],
 ]
 
 export function CompanySearchPage() {
@@ -34,7 +34,7 @@ export function CompanySearchPage() {
     const digits = value.replace(/[^0-9]/g, '')
     setProfile(null); setMatches(null); setNotFound(null); setBadFormat(null); setCodeSent(null); setCode(''); setCodeError(null)
     if (digits.length !== 10) {
-      setBadFormat(digits ? '사업자등록번호는 숫자 10자리입니다. (예: 123-45-67890)' : '사업자등록번호를 넣어 주세요.')
+      setBadFormat(digits ? '사업자등록번호는 숫자 10자리임. (예: 123-45-67890)' : '사업자등록번호 입력 필요')
       return
     }
     setParams({ brn: value })
@@ -78,7 +78,7 @@ export function CompanySearchPage() {
         navigate(`/navigator/manage#t=${encodeURIComponent(token)}`)
       } catch (err) {
         if (err instanceof ApiError && (err.status === 400 || err.status === 410 || err.status === 422)) {
-          setCodeError(err.status === 422 ? '숫자 6자리를 넣으세요' : err.detail)
+          setCodeError(err.status === 422 ? '숫자 6자리 입력' : err.detail)
           if (err.status === 410) setCodeSent(null)
         } else throw err
       }
@@ -90,7 +90,7 @@ export function CompanySearchPage() {
     <CompanyShell>
       <section className="hero">
         <h1>우리 회사가 지원할 수 있는 국방 사업 공고</h1>
-        <p className="muted">사업자등록번호를 넣으면 공고 지원 조건과 회사 정보를 비교합니다.</p>
+        <p className="muted">사업자등록번호를 넣으면 공고 지원 조건과 회사 정보를 비교함</p>
         <form className="search-row hero-search" onSubmit={submit}>
           <input value={brn} onChange={(e) => setBrn(e.target.value)} placeholder="사업자등록번호 (예: 123-45-67890)"
             inputMode="numeric" aria-label="사업자등록번호" />
@@ -116,9 +116,9 @@ export function CompanySearchPage() {
       )}
 
       {notFound && (
-        <Card title="등록되지 않은 사업자번호입니다">
+        <Card title="등록되지 않은 사업자번호임">
           <p className="muted">{notFound}</p>
-          <p>회사를 등록하면 지원 가능한 공고를 바로 볼 수 있습니다.</p>
+          <p>회사를 등록하면 지원 가능한 공고를 바로 볼 수 있음</p>
           <Link className="btn btn-primary" to={`/navigator/register?brn=${encodeURIComponent(brn)}`}>회사 등록</Link>
         </Card>
       )}
@@ -140,7 +140,7 @@ export function CompanySearchPage() {
             <div>
               <strong>이 회사 담당자이신가요?</strong>
               <div className="small muted">
-                회사 정보를 공공데이터로 자동으로 채우거나 직접 입력하고, 확인 필요 항목에 답하고, 알림을 설정할 수 있습니다.
+                회사 정보를 공공데이터로 채우거나 직접 입력하고, 확인 필요 항목에 답하고, 알림을 설정할 수 있음
               </div>
             </div>
             {!codeSent && <button className="btn btn-primary" disabled={busy} onClick={() => void askCode()}>회사 정보 입력·수정</button>}
@@ -154,16 +154,16 @@ export function CompanySearchPage() {
               <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void askCode()}>코드 다시 받기</button>
             </form>
           )}
-          {codeSent?.dev_code && <div className="small muted">시연용 주소라 메일은 보내지 않고 코드를 미리 채웠습니다.</div>}
+          {codeSent?.dev_code && <div className="small muted">시연용 주소라 메일은 보내지 않고 코드를 미리 채움</div>}
           {codeError && <div className="notice notice-warn small">{codeError}</div>}
         </Card>
       )}
 
       {matches && (
         <Card title="지원 가능 공고">
-          {matches.recommendations.length === 0 ? <div className="empty">지금 접수 중인 공고가 없습니다.</div> : (
+          {matches.recommendations.length === 0 ? <div className="empty">지금 접수 중인 공고가 없음</div> : (
             <GroupedMatches run={matches} audience="company"
-              hints={{ NEEDS_INFO: '‘회사 정보 입력·수정’에서 몇 가지만 답하면 판정됩니다' }}
+              hints={{ NEEDS_INFO: '‘회사 정보 입력·수정’에서 몇 가지만 답하면 판정됨' }}
               renderCard={(r) => (
                 <MatchCard rec={r} audience="company" title={<strong>{r.announcement_title}</strong>}
                   meta={<>{r.agency_name} · <Deadline end={r.receipt_end} state={r.receipt_state} /></>} />

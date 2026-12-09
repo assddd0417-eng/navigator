@@ -20,8 +20,8 @@ def test_build_report_sections():
     by = {s["key"]: s["text"] for s in rep}
     assert [s["key"] for s in rep] == [k for k, _ in consultation.SECTIONS]
     assert "상담 내용: 없음" in by["overview"] and "- 강점: 기술 89점" in by["diagnosis"]
-    assert by["eligibility"] == "이번 상담에서는 검토하지 않음." and by["opinion"] == ""
-    assert "수요 확인" in by["request"] and "보장하지 않습니다" in by["notice"]
+    assert by["eligibility"] == "이번 상담에서는 검토하지 않음" and by["opinion"] == ""
+    assert "수요 확인" in by["request"] and "보장하지 않음" in by["notice"]
 
 
 @pytest.fixture

@@ -38,7 +38,7 @@ export function CompanyManagePage() {
   const [manageView, setManageView] = useState<ManageView>('profile')
   const openProfile = () => { setTab('manage'); setManageView('profile') }
   const [profile, setProfile] = useState<FullProfile | null>(null)
-  const [invalid, setInvalid] = useState<string | null>(token ? null : '회사가 선택되지 않았습니다.')
+  const [invalid, setInvalid] = useState<string | null>(token ? null : '선택된 회사 없음')
   const [matches, setMatches] = useState<MatchRun | null>(null)
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [unread, setUnread] = useState(0)
@@ -59,15 +59,15 @@ export function CompanyManagePage() {
         getMyAlerts(token).then((a) => setUnread(a.unread)).catch(() => undefined)
         getMyDstate(token).then((d) => setDstateMissing(d.missing.length)).catch(() => undefined)
       })
-      .catch((e) => setInvalid(e instanceof ApiError ? e.detail : '회사 정보를 불러오지 못했습니다.'))
+      .catch((e) => setInvalid(e instanceof ApiError ? e.detail : '회사 정보를 불러오지 못함'))
   }, [token, loadMatches, loadQuestions])
 
   const answer = async (answers: { requirement_id: number; value: number | boolean }[]) => {
     const before = matches?.summary.ELIGIBLE ?? 0
     const res = await answerQuestions(token!, answers)
     const gained = (res.summary.ELIGIBLE ?? 0) - before
-    toast.show({ kind: 'success', title: '답변을 반영했습니다',
-      message: gained > 0 ? `지원 가능 공고가 ${gained}건 늘었습니다.` : `지원 가능 ${res.summary.ELIGIBLE}건 · 확인 필요 ${res.summary.NEEDS_INFO}건` })
+    toast.show({ kind: 'success', title: '답변을 반영함',
+      message: gained > 0 ? `지원 가능 공고가 ${gained}건 늘어남` : `지원 가능 ${res.summary.ELIGIBLE}건 · 확인 필요 ${res.summary.NEEDS_INFO}건` })
     setMatches(res)
     void loadQuestions()
   }
@@ -80,9 +80,9 @@ export function CompanyManagePage() {
   if (invalid) {
     return (
       <CompanyShell>
-        <Card title="회사 정보를 열 수 없습니다">
+        <Card title="회사 정보를 열 수 없음">
           <p>{invalid}</p>
-          <p className="muted">시간이 지났거나 다른 창에서 다시 열었을 수 있습니다. 사업자번호로 다시 조회해 주세요.</p>
+          <p className="muted">시간이 지났거나 다른 창에서 다시 열었을 수 있음. 사업자번호로 다시 조회 필요</p>
           <Link className="btn btn-primary" to="/navigator">사업자번호로 조회</Link>
         </Card>
       </CompanyShell>
@@ -134,15 +134,15 @@ export function CompanyManagePage() {
         }>
           {missing.length > 0 && (
             <div className="notice small">
-              회사 정보에 비어 있는 항목({missing.join(', ')})이 있어 일부 공고는 판정하지 못했습니다.{' '}
+              회사 정보에 비어 있는 항목({missing.join(', ')})이 있어 일부 공고는 판정하지 못함.{' '}
               <button className="link-btn" onClick={openProfile}>회사 정보 채우기</button>
             </div>
           )}
           {!matches ? <div className="page-loading">불러오는 중…</div> : matches.recommendations.length === 0 ? (
-            <div className="empty">지금 접수 중인 공고가 없습니다. 새 공고가 올라오면 알림 탭과 이메일로 알립니다.</div>
+            <div className="empty">지금 접수 중인 공고가 없음. 새 공고가 올라오면 알림 탭과 이메일로 알림</div>
           ) : (
             <GroupedMatches run={matches} audience="company"
-              hints={{ NEEDS_INFO: '아래 질문에 답하면 바로 다시 판정합니다' }}
+              hints={{ NEEDS_INFO: '아래 질문에 답하면 바로 다시 판정함' }}
               renderCard={(r) => (
                 <MatchCard rec={r} audience="company" title={<strong>{r.announcement_title}</strong>}
                   meta={<>{r.agency_name} · <Deadline end={r.receipt_end} state={r.receipt_state} /></>}
@@ -232,27 +232,27 @@ function ProfilePanel({ token, profile, missing, onSaved }: {
     const res = await autofillProfile(token)
     const ok = res.results.filter((r) => r.ok).map((r) => r.label)
     const failed = res.results.filter((r) => !r.ok).map((r) => r.label)
-    toast.show({ kind: failed.length ? 'error' : 'success', title: '공공데이터로 채웠습니다',
+    toast.show({ kind: failed.length ? 'error' : 'success', title: '공공데이터로 채움',
       message: [ok.length && `가져옴: ${ok.join(', ')}`, failed.length && `연결 안 됨: ${failed.join(', ')}`].filter(Boolean).join(' · ') })
     onSaved(res.profile)
   })
   return (
     <CompanyInfoForm profile={profile} missing={missing} token={token} submitLabel="저장하고 다시 판정"
       top={<>
-        <Card title="회사 역량" actions={<span className="small muted">저장하면 다시 계산합니다</span>}>
+        <Card title="회사 역량" actions={<span className="small muted">저장하면 다시 계산함</span>}>
           <RadarChart radar={profile.radar} labelsOnly />
         </Card>
         <div className="manage-box">
           <div>
-            <strong>공공데이터로 자동 채우기</strong>
-            <div className="small muted">국세청(휴·폐업), 특허청(특허), DART(매출·근로자 수)에서 가져와 ‘공공데이터 확인’으로 표시합니다. 인증·R&amp;D 이력은 아래에 직접 입력해 주세요.</div>
+            <strong>공공데이터 가져오기</strong>
+            <div className="small muted">국세청(휴·폐업), 특허청(특허), DART(매출·근로자 수)에서 가져와 ‘공공데이터 확인’으로 표시함. 인증·R&amp;D 이력은 아래에 직접 입력</div>
           </div>
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={autofill}>{busy ? '가져오는 중…' : '자동 채우기'}</button>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={autofill}>{busy ? '가져오는 중…' : '공공데이터 가져오기'}</button>
         </div>
       </>}
       onSubmit={async (body) => {
         const p = await updateMyProfile(token, body)
-        toast.show({ kind: 'success', title: '저장했습니다', message: '바뀐 정보로 공고를 다시 판정했습니다.' })
+        toast.show({ kind: 'success', title: '저장함', message: '바뀐 정보로 공고를 다시 판정함' })
         onSaved(p)
       }} />
   )
@@ -344,13 +344,13 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
         // 같은 종류를 이미 적어 두었으면 그 줄을 바꾼다 (갱신한 확인서)
         setCerts((rs) => rs.some((r) => r.cert_type_code === row.cert_type_code)
           ? rs.map((r) => (r.cert_type_code === row.cert_type_code ? row : r)) : [...rs, row])
-        setEvMsg(`${CERT_TYPES[d.cert_type_code] ?? '인증'}을(를) 아래 칸에 채웠습니다. 값을 확인하고 저장하세요.`)
+        setEvMsg(`${CERT_TYPES[d.cert_type_code] ?? '인증'}을(를) 아래 칸에 채움. 값 확인 후 저장`)
       } else if (e.detected_kind === 'CREDIT_RATING') {
         setCredits((rs) => [...rs, { agency: d.agency ?? 'OTHER', grade: d.grade ?? '', rated_on: d.rated_on ?? '',
           valid_until: d.valid_until ?? '', company_evidence_id: e.id }])
-        setEvMsg('신용등급을 아래 칸에 채웠습니다. 값을 확인하고 저장하세요.')
+        setEvMsg('신용등급을 아래 칸에 채움. 값 확인 후 저장')
       } else {
-        setEvMsg(e.parse_note ?? '어떤 증빙인지 알아보지 못했습니다. 값을 직접 입력하세요.')
+        setEvMsg(e.parse_note ?? '어떤 증빙인지 알아보지 못함. 값 직접 입력')
       }
     })
   }
@@ -365,9 +365,9 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
     <form className="stack" onSubmit={save}>
       {top}
       {missing.length > 0 && (
-        <div className="notice small">비어 있는 항목: {missing.join(', ')}. 비어 있으면 일부 공고는 판정하지 못합니다.</div>
+        <div className="notice small">비어 있는 항목: {missing.join(', ')}. 비어 있으면 일부 공고는 판정하지 못함</div>
       )}
-      <Card title="기본 정보" actions={<span className="small muted">직접 입력한 값은 기관 확인 전까지 ‘직접 입력’으로 표시됩니다</span>}>
+      <Card title="기본 정보" actions={<span className="small muted">직접 입력한 값은 기관 확인 전까지 ‘직접 입력’으로 표시됨</span>}>
         <div className="form">
           {identity ? (
             <>
@@ -376,17 +376,17 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
                 <label className="grow">회사 이름 *<input required value={f.company_name} onChange={set('company_name')} /></label>
               </div>
               <div className="form-row">
-                <label title="국세청 사업자 확인에 씁니다">대표자명 *<input required value={identity.representative_name} onChange={setId('representative_name')} /></label>
-                <label title="국세청 사업자 확인에 씁니다">개업일 *<input required type="date" value={identity.opened_on} onChange={setId('opened_on')} /></label>
+                <label title="국세청 사업자 확인에 씀">대표자명 *<input required value={identity.representative_name} onChange={setId('representative_name')} /></label>
+                <label title="국세청 사업자 확인에 씀">개업일 *<input required type="date" value={identity.opened_on} onChange={setId('opened_on')} /></label>
                 <label className="grow">새 공고 알림 받을 이메일 *<input required type="email" value={identity.email} onChange={setId('email')} />
-                  <span className="field-hint">조건에 맞는 공고 알림을 이 주소로 보냅니다</span></label>
+                  <span className="field-hint">조건에 맞는 공고 알림을 이 주소로 보냄</span></label>
               </div>
             </>
           ) : (
             <div className="form-row">
               <label className="grow">회사 이름<input required value={f.company_name} onChange={set('company_name')} /></label>
-              <label title="국세청 확인에 쓴 값이라 바꿀 수 없습니다">대표자명<input value={s(profile?.representative_name)} disabled /></label>
-              <label title="국세청 확인에 쓴 값이라 바꿀 수 없습니다">개업일<input value={s(profile?.opened_on)} disabled /></label>
+              <label title="국세청 확인에 쓴 값이라 바꿀 수 없음">대표자명<input value={s(profile?.representative_name)} disabled /></label>
+              <label title="국세청 확인에 쓴 값이라 바꿀 수 없음">개업일<input value={s(profile?.opened_on)} disabled /></label>
             </div>
           )}
           <label>주요 사업<textarea rows={2} value={f.main_business} onChange={set('main_business')} /></label>
@@ -416,13 +416,13 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
           {profile?.field_sources.some((x) => x.differs) && (
             <div className="notice small">
               {profile!.field_sources.filter((x) => x.differs).map((x) => FIELD_LABELS[x.field_name] ?? x.field_name).join(', ')}이(가)
-              공공데이터 값과 다릅니다. 판정은 공공데이터 값으로 합니다.
+              공공데이터 값과 다름. 판정은 공공데이터 값으로 함
             </div>
           )}
         </div>
       </Card>
 
-      <Card title="결격사유·실적" actions={<span className="small muted">공고 대부분이 이 항목으로 신청 자격을 거릅니다. 모르면 비워 두세요</span>}>
+      <Card title="결격사유·실적" actions={<span className="small muted">공고 대부분이 이 항목으로 신청 자격을 거름. 모르면 비워 둠</span>}>
         <div className="form">
           <div className="form-row">
             {([['tax_delinquent', '국세·지방세 체납'], ['insolvent', '부도·자본잠식'], ['rnd_restricted', '국가 R&D 참여제한'], ['procurement_sanctioned', '부정당제재']] as const).map(([k, label]) => (
@@ -450,7 +450,7 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
         </div>
       </Card>
 
-      <Card title="제품" actions={<span className="small muted">공고의 요구 기술과 비교해 관련도를 계산합니다</span>}>
+      <Card title="제품" actions={<span className="small muted">공고의 요구 기술과 비교해 관련도를 계산함</span>}>
         <ReadonlyRows rows={(profile?.products ?? []).filter((p) => readonly(p.origin)).map((p) => [p.name, ORIGIN_LABELS[p.origin] ?? p.origin])} />
         <EditRows rows={products} setRows={setProducts}
           empty={{ name: '', category: 'COMPONENT' as ProductCategory, description: '', is_defense: false, customers: '' }}
@@ -507,8 +507,8 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
       </Card>
 
       {token && (
-        <Card title="증빙으로 채우기" actions={<span className="small muted">회사와 기관 담당자만 볼 수 있습니다</span>}>
-          <p className="small muted">벤처기업확인서, 기업부설연구소 인정서, ISO 인증서, 신용평가 등급확인서 PDF·한글 파일을 올리면 종류·번호·날짜·등급을 읽어 아래 칸에 채웁니다. 사진·스캔본은 읽지 못하니 직접 입력하세요. 원본 파일은 보관하지 않습니다.</p>
+        <Card title="증빙으로 채우기" actions={<span className="small muted">회사와 기관 담당자만 볼 수 있음</span>}>
+          <p className="small muted">벤처기업확인서, 기업부설연구소 인정서, ISO 인증서, 신용평가 등급확인서 PDF·한글 파일을 올리면 종류·번호·날짜·등급을 읽어 아래 칸에 채움. 사진·스캔본은 읽지 못하므로 직접 입력. 원본 파일은 보관하지 않음</p>
           <label className="btn btn-sm file-btn">
             {busy ? '읽는 중…' : '파일 올리기'}
             <input type="file" accept=".pdf,.hwp,.hwpx,.png,.jpg,.jpeg" hidden disabled={busy}
@@ -548,7 +548,7 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
           )} />
       </Card>
 
-      <Card title="신용등급" actions={<span className="small muted">회사와 기관 담당자만 볼 수 있습니다</span>}>
+      <Card title="신용등급" actions={<span className="small muted">회사와 기관 담당자만 볼 수 있음</span>}>
         <ReadonlyRows rows={(profile?.credit_ratings ?? []).filter((c) => readonly(c.origin)).map((c) =>
           [`${AGENCY_LABELS[c.agency] ?? c.agency} ${c.grade}${c.rated_on ? ` (${c.rated_on} 평가)` : ''}`, ORIGIN_LABELS[c.origin] ?? c.origin])} />
         <EditRows rows={credits} setRows={setCredits} empty={{ agency: 'NICE', grade: '', rated_on: '', valid_until: '', company_evidence_id: null }}
@@ -588,14 +588,14 @@ export function CompanyInfoForm({ profile, missing = [], token, identity, setIde
       </Card>
 
       <Card title="특허">
-        {!profile?.patents.length ? <Empty>등록된 특허가 없습니다. 등록 후 ‘자동 채우기’로 특허청에서 가져올 수 있습니다.</Empty> : (
+        {!profile?.patents.length ? <Empty>등록된 특허가 없음. 등록 후 ‘공공데이터 가져오기’로 특허청에서 가져올 수 있음</Empty> : (
           <ul className="plain-list small">
             {profile!.patents.map((p) => (
               <li key={p.application_no}>{p.title} <span className="muted">{p.registration_no ? `등록 ${p.registration_no}` : `출원 ${p.application_no}`}</span></li>
             ))}
           </ul>
         )}
-        <p className="small muted">특허는 특허청 자료에서 가져옵니다. 빠진 특허가 있으면 기관 담당자에게 알려 주세요.</p>
+        <p className="small muted">특허는 특허청 자료에서 가져옴. 빠진 특허가 있으면 기관 담당자에게 문의</p>
       </Card>
 
       <div className="form-foot sticky-foot">
@@ -610,7 +610,7 @@ function ReadonlyRows({ rows }: { rows: [string, string][] }) {
   return (
     <ul className="plain-list small">
       {rows.map(([text, origin], i) => (
-        <li key={i}>{text} <span className="badge badge-muted" title="확인된 자료라 여기서는 고칠 수 없습니다">{origin}</span></li>
+        <li key={i}>{text} <span className="badge badge-muted" title="확인된 자료라 여기서는 고칠 수 없음">{origin}</span></li>
       ))}
     </ul>
   )
@@ -656,7 +656,7 @@ function DstatePanel({ token, onMissing }: { token: string; onMissing: (n: numbe
     setVars(d.variables)
     onMissing(d.missing.length)
     setDrafts({})
-    toast.show({ kind: 'success', title: '저장했습니다' })
+    toast.show({ kind: 'success', title: '저장함' })
   })
   return (
     <Card title="성장 진단 정보" actions={
@@ -664,7 +664,7 @@ function DstatePanel({ token, onMissing }: { token: string; onMissing: (n: numbe
         {busy ? '저장 중…' : count ? `${count}개 저장` : '저장'}
       </button>
     }>
-      <p className="small muted">기관 담당자가 상담할 때 쓰는 정보입니다. 모르는 항목은 비워 두세요.</p>
+      <p className="small muted">기관 담당자가 상담할 때 쓰는 정보임. 모르는 항목은 비워 둠</p>
       <div className="stack">
         {vars.map((v) => (
           <div key={v.code}>
@@ -672,7 +672,7 @@ function DstatePanel({ token, onMissing }: { token: string; onMissing: (n: numbe
             {v.value_type === 'PROFILE' ? (
               <div>
                 {v.missing ? <span className="badge badge-warn">미확보</span> : v.display}
-                <div className="small muted">회사 정보에서 고칩니다</div>
+                <div className="small muted">회사 정보에서 고침</div>
               </div>
             ) : (
               <>
@@ -709,7 +709,7 @@ function ConsultPanel({ token }: { token: string }) {
         contact_name: contactName.trim() || undefined, contact_phone: contactPhone.trim() || undefined,
       })
       setConcern(''); setInterest('')
-      toast.show({ kind: 'success', title: '상담을 요청했습니다', message: '담당자가 확인 후 안내합니다.' })
+      toast.show({ kind: 'success', title: '상담을 요청함', message: '담당자가 확인 후 안내함' })
       await load()
     })
   }
@@ -721,7 +721,7 @@ function ConsultPanel({ token }: { token: string }) {
         <form className="stack" onSubmit={submit}>
           <label>애로사항
             <textarea rows={3} required value={concern} onChange={(e) => setConcern(e.target.value)}
-              placeholder="어려운 점이나 궁금한 점을 적어 주세요." />
+              placeholder="어려운 점, 궁금한 점" />
           </label>
           <div className="form-row">
             <label>관심 지원사업<input value={interest} onChange={(e) => setInterest(e.target.value)} /></label>
@@ -733,7 +733,7 @@ function ConsultPanel({ token }: { token: string }) {
       </Card>
 
       <Card title="내 상담 요청">
-        {!data ? <div className="page-loading">불러오는 중…</div> : !data.requests.length ? <Empty>요청한 상담이 없습니다.</Empty> : (
+        {!data ? <div className="page-loading">불러오는 중…</div> : !data.requests.length ? <Empty>요청한 상담이 없음</Empty> : (
           <table className="table">
             <thead><tr><th>요청일</th><th>애로사항</th><th>관심 지원사업</th><th>상태</th></tr></thead>
             <tbody>
@@ -750,7 +750,7 @@ function ConsultPanel({ token }: { token: string }) {
         )}
       </Card>
 
-      {data && !data.consultations.length && <Card><Empty>확정된 상담 결과가 없습니다. 상담을 요청하면 담당자가 확인 후 안내합니다.</Empty></Card>}
+      {data && !data.consultations.length && <Card><Empty>확정된 상담 결과가 없음. 상담을 요청하면 담당자가 확인 후 안내함</Empty></Card>}
       {data?.consultations.map((c) => (
         <Card key={c.id} title={`${c.task_label} 상담 결과`} actions={
           <div className="form-row" style={{ gap: 8, alignItems: 'center' }}>

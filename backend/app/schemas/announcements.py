@@ -20,9 +20,9 @@ class _Range(_Rule):
     def _order(self):
         lo, hi = self.bounds()
         if lo is None and hi is None:
-            raise ValueError("최솟값·최댓값 중 하나는 있어야 합니다")
+            raise ValueError("최솟값·최댓값 중 하나는 있어야 함")
         if lo is not None and hi is not None and lo > hi:
-            raise ValueError("최솟값이 최댓값보다 큽니다")
+            raise ValueError("최솟값이 최댓값보다 큼")
         return self
 
     def bounds(self) -> tuple[Any, Any]:  # pragma: no cover - 하위 클래스가 구현
@@ -177,7 +177,7 @@ class EvalItemIn(BaseModel):
     @model_validator(mode="after")
     def _areas(self):
         if self.kind == "CAPABILITY" and not self.areas:
-            raise ValueError(f"평가항목 '{self.name}': 역량 항목은 D-STATE 영역을 하나 이상 고르세요")
+            raise ValueError(f"평가항목 '{self.name}': 역량 항목은 D-STATE 영역 하나 이상 선택")
         return self
 
 
@@ -214,7 +214,7 @@ class AnnouncementFields(BaseModel):
     @model_validator(mode="after")
     def _dates(self):
         if self.receipt_start and self.receipt_end and self.receipt_end < self.receipt_start:
-            raise ValueError("접수 마감일이 접수 시작일보다 빠릅니다")
+            raise ValueError("접수 마감일이 접수 시작일보다 빠름")
         return self
 
 
