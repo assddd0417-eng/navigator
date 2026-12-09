@@ -66,7 +66,7 @@ export function LoginPage() {
         </div>
       </div>
       <p className="login-note">
-        시연용 화면임. 실제 운영에서는 기관 통합로그인으로 들어옴
+        담당자 계정 선택 화면. 운영 환경은 기관 통합로그인으로 접속
         <br /><Link to="/navigator">기업 화면으로 가기</Link>
       </p>
     </div>

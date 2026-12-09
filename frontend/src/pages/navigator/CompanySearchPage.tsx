@@ -98,7 +98,7 @@ export function CompanySearchPage() {
         </form>
         {badFormat && <div className="notice notice-warn small">{badFormat}</div>}
         <div className="chips">
-          <span className="small muted">시연용 기업:</span>
+          <span className="small muted">가상 자료 기업:</span>
           {DEMO.map((d) => (
             <button key={d.brn} type="button" className="chip" onClick={() => { setBrn(d.brn); void search(d.brn) }}>
               {d.name}
@@ -154,7 +154,7 @@ export function CompanySearchPage() {
               <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void askCode()}>코드 다시 받기</button>
             </form>
           )}
-          {codeSent?.dev_code && <div className="small muted">시연용 주소라 메일은 보내지 않고 코드를 미리 채움</div>}
+          {codeSent?.dev_code && <div className="small muted">메일 발송 미연동으로 확인 코드 자동 입력</div>}
           {codeError && <div className="notice notice-warn small">{codeError}</div>}
         </Card>
       )}
