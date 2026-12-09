@@ -8,7 +8,7 @@ backend/         FastAPI API (backend/README.md)
 frontend/        Vite + React 화면. 기업 화면(로그인 없음) + 기관 담당자 화면 (frontend/README.md)
 db/migrations/   PostgreSQL 16 + pgvector 스키마 (파일별 단일 트랜잭션)
 db/tests/        SQL 스모크 테스트 (샘플 데이터 → 흐름 확인 → ROLLBACK)
-seeds/           base.sql (담당자 계정·사업), navigator_*.sql (가상 기업·공고, navigator_consult.sql·navigator_route.sql·navigator_regulation.sql 은 상담용 가상 데이터), navigator_eval/ (검증 데이터)
+seeds/           base.sql (담당자 계정·사업), navigator_*.sql (가상 기업·공고, navigator_consult.sql·navigator_route.sql 은 상담용 가상 데이터, navigator_regulation.sql 은 실제 공개 운영규정), navigator_eval/ (검증 데이터)
 scripts/         migrate.sh (체크섬 검증), smoke_test.sh (curl API 스모크), mac_autostart.sh
 docs/            navigator.md (API·판정 규칙), navigator_ux.md (화면 표기), navigator_eval.md (검증 결과)
 ```

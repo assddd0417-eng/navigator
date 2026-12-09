@@ -32,8 +32,23 @@ async def _announcement_ids(conn: AsyncConnection, include_closed: bool) -> list
     return [r["id"] for r in rows]
 
 
-async def purpose_fit(conn: AsyncConnection, concern: str | None, ann_ids: list[int]) -> dict[int, dict]:
-    """상담 애로사항·관심분야와 공고 목적·개요의 코사인 유사도 최댓값."""
+async def company_text(conn: AsyncConnection, org_id: int) -> str:
+    """사업 목적 비교용 기업 정보: 주요 제품, 보유 기술, 유효한 인증."""
+    rows = await (await conn.execute(
+        """SELECT name || coalesce(' ' || description, '') AS t FROM ax.company_product WHERE organization_id = %(o)s
+           UNION ALL
+           SELECT tech_name || coalesce(' ' || description, '') FROM ax.company_technology WHERE organization_id = %(o)s
+           UNION ALL
+           SELECT t.name_ko FROM ax.company_certification c JOIN ax.code_certification_type t ON t.code = c.cert_type_code
+            WHERE c.organization_id = %(o)s AND (c.expires_on IS NULL OR c.expires_on >= current_date)""",
+        {"o": org_id})).fetchall()
+    return " ".join(r["t"] for r in rows if r["t"]).strip()[:2000]
+
+
+async def purpose_fit(conn: AsyncConnection, concern: str | None, ann_ids: list[int],
+                      basis: str = "CONSULT") -> dict[int, dict]:
+    """상담 애로사항·관심분야(또는 기업 정보)와 공고 목적·개요의 코사인 유사도 최댓값.
+    basis: CONSULT 상담 내용, COMPANY 상담 내용이 없어 기업 정보(주요 제품·보유 기술·인증)로 비교."""
     if not concern or not concern.strip() or not ann_ids:
         return {}
     await ensure_embeddings(conn)   # SQL 로 넣은 공고는 벡터가 없을 수 있음
@@ -48,7 +63,7 @@ async def purpose_fit(conn: AsyncConnection, concern: str | None, ann_ids: list[
     for r in rows:
         sim = float(r["sim"])
         level = "FULL" if sim >= high else "PARTIAL" if sim >= mid else "LOW"
-        out[r["announcement_id"]] = {"similarity": sim, "level": level,
+        out[r["announcement_id"]] = {"similarity": sim, "level": level, "basis": basis,
                                      "label": {"FULL": "높음", "PARTIAL": "보통", "LOW": "낮음"}[level]}
     return out
 
@@ -90,7 +105,11 @@ async def review(conn: AsyncConnection, org_id: int, *, concern: str | None = No
     org = (await load_companies(conn, [org_id]))[org_id]
     anns = await load_announcements(conn, ann_ids)
     extra = await _ann_extra(conn, ann_ids)
-    purpose = await purpose_fit(conn, concern, ann_ids)
+    has_concern = bool(concern and concern.strip())
+    if has_concern:
+        purpose = await purpose_fit(conn, concern, ann_ids)
+    else:
+        purpose = await purpose_fit(conn, await company_text(conn, org_id), ann_ids, basis="COMPANY")
     use_ai = ai_gateway.mode() == "llm"
     ai_max = get_settings().ai_judge_max_announcements
     limits_by_prog: dict[int | None, list[dict]] = {}
@@ -109,7 +128,8 @@ async def review(conn: AsyncConnection, org_id: int, *, concern: str | None = No
                                                  "program_id": x["program_id"], "program_name": x["program_name"]})
         reqs = ann.requirements + [r for r, _ in common]
         meta_of = {**ann.req_meta, **{r.id: {"type_name": "공통 참여제한", "quote": f"{a['ref']}: {a['body'][:300]}",
-                                              "page": None, "regulation": a["ref"]} for r, a in common}}
+                                              "page": None, "regulation": a["ref"],
+                                              "regulation_source": regulation.source_of(a)} for r, a in common}}
         checks = [(req, judge(req, org, ann.as_of)) for req in reqs]
         rows = []
         for req, ch in checks:
@@ -124,6 +144,7 @@ async def review(conn: AsyncConnection, org_id: int, *, concern: str | None = No
                 "has_basis": bool(meta["quote"]),
                 "bonus_points": x["bonus"].get(req.id),
                 "regulation_ref": meta.get("regulation"),
+                "regulation_source": meta.get("regulation_source"),
             })
         query = " ".join([ann.title] + [r["description"] for r in rows if r["is_mandatory"]] + [concern or ""])
         regs = await regulation.basis_for(conn, program_id=x["program_id"], query=query)
@@ -144,12 +165,12 @@ async def review(conn: AsyncConnection, org_id: int, *, concern: str | None = No
     for st in staged:
         ann_id, ann, x, rows, verdict, regs = st["ann_id"], st["ann"], st["x"], st["rows"], st["verdict"], st["regs"]
         ai = None
-        ann_purpose = purpose.get(ann_id) if concern else None
+        ann_purpose = purpose.get(ann_id)
         if ann_id in judged:
             j = judged[ann_id]
             rows, ai = j["rows"], j["ai"]
             verdict = verdict_of(rows)
-            if j["purpose"] is not None:
+            if j["purpose"] is not None and has_concern:
                 sim = (ann_purpose or {}).get("similarity")
                 ann_purpose = {**j["purpose"], "similarity": sim}
         mand = [r for r in rows if r["is_mandatory"]]
@@ -178,8 +199,8 @@ async def review(conn: AsyncConnection, org_id: int, *, concern: str | None = No
                       "text": _guide_text(x, docs)},
             "unsupported": [r["requirement_id"] for r in rows if not r["has_basis"]],
             "ai": ai,
-            "regulations": [{"ref": g["ref"], "text": g["text"][:300], "confirmed_at": g["confirmed_at"]}
-                            for g in regs[:3]],
+            "regulations": [{"ref": g["ref"], "text": g["text"][:300], "confirmed_at": g["confirmed_at"],
+                             "source": g["source"]} for g in regs[:3]],
             "criteria": {"requirements_confirmed_at": x["requirements_confirmed_at"],
                          "announcement_updated_at": x["ann_updated_at"],
                          "regulations_confirmed_at": min((g["confirmed_at"] for g in regs if g["confirmed_at"]),

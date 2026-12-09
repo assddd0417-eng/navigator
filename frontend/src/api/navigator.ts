@@ -563,6 +563,7 @@ export interface Extraction {
   requirements: ReqDraft[]
   tech_needs: TechDraft[]
   warnings: string[]
+  eval_items?: EvalItem[]
 }
 export interface AnnSource {
   announcement_id: number
@@ -730,6 +731,7 @@ export interface ReviewCheck {
   ai_reason?: string | null
   ai_quote?: string | null
   regulation_ref?: string | null
+  regulation_source?: RegulationSource | null
 }
 export interface FitItem {
   id: number
@@ -741,6 +743,7 @@ export interface FitItem {
   level: 'FULL' | 'PARTIAL' | 'LOW' | null
   level_label: string
   basis: string
+  purpose_basis?: 'CONSULT' | 'COMPANY'
 }
 export interface AiBlocked {
   requirement_id?: number
@@ -761,7 +764,7 @@ export interface AiJudgeInfo {
 }
 export interface EligibilityResult {
   ai?: AiJudgeInfo | null
-  regulations?: { ref: string; text: string; confirmed_at: string | null }[]
+  regulations?: { ref: string; text: string; confirmed_at: string | null; source?: RegulationSource | null }[]
   criteria?: {
     requirements_confirmed_at: string | null
     announcement_updated_at: string | null
@@ -785,6 +788,7 @@ export interface EligibilityResult {
     score: number | null
     grade: string | null
     grade_label: string
+    no_grade_reason?: string
     bonus_points: number
     hints: { item: string; after_score: number; text: string }[]
   }
@@ -1186,6 +1190,13 @@ export interface RegulationArticle extends RegulationArticleIn {
   check_labels: string[]
   ref: string
 }
+export interface RegulationSource {
+  issuer: string | null
+  title: string
+  doc_no: string | null
+  published_on: string | null
+  url: string | null
+}
 export interface RegulationSummary {
   id: number
   title: string
@@ -1200,9 +1211,13 @@ export interface RegulationSummary {
   owner_dept_name: string | null
   article_count: number
   limit_count: number
+  issuer: string | null
+  doc_no: string | null
+  published_on: string | null
+  source_url: string | null
+  source_label: string | null
 }
 export interface Regulation extends Omit<RegulationSummary, 'article_count' | 'limit_count'> {
-  source_url: string | null
   confirmed_by_name: string | null
   articles: RegulationArticle[]
 }
@@ -1223,6 +1238,9 @@ export interface RegulationBody {
   version_label?: string
   effective_on?: string
   source_url?: string
+  issuer?: string
+  doc_no?: string
+  published_on?: string
   text?: string
   articles?: RegulationArticleIn[]
 }
