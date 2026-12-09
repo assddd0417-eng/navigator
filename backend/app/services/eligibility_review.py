@@ -13,7 +13,7 @@ from datetime import date
 from psycopg import AsyncConnection
 
 from app.config import get_settings
-from app.services import ai_gateway, ai_judge, criteria, dstate, fit, regulation
+from app.services import ai_gateway, ai_judge, criteria, dstate, fit, purpose_local, regulation
 from app.services.eligibility import RESULT_KO, judge, overall
 from app.services.embedding import embed_query
 from app.services.levels import sim_levels
@@ -110,6 +110,11 @@ async def review(conn: AsyncConnection, org_id: int, *, concern: str | None = No
         purpose = await purpose_fit(conn, concern, ann_ids)
     else:
         purpose = await purpose_fit(conn, await company_text(conn, org_id), ann_ids, basis="COMPANY")
+    if get_settings().purpose_judge_mode == "local":
+        # 사업 목적 평가항목이 있는 공고만 내부 AI 로 판단 (나머지는 적합도에 쓰이지 않음)
+        texts = {aid: extra[aid]["purpose"] or extra[aid]["summary"] for aid in ann_ids
+                 if aid in extra and any(e["kind"] == "PURPOSE" for e in extra[aid]["eval_items"])}
+        purpose = await purpose_local.apply(conn, org_id, concern, purpose, texts)
     use_ai = ai_gateway.mode() == "llm"
     ai_max = get_settings().ai_judge_max_announcements
     limits_by_prog: dict[int | None, list[dict]] = {}

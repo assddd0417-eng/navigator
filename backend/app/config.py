@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     # llm·auto 는 기업정보(이름·사업자번호 제외)를 LLM 제공자에 보낸다. 기관 내부 LLM 에 붙일 때 켠다
     ai_judge_mode: str = "rules"
     ai_judge_max_announcements: int = 8   # 자격 판단 한 번(LLM 1회)에 묶어 보내는 공고 수 상한 (나머지는 규칙)
+
+    # 사업 목적 부합 판단(#16): "semantic"(기본) = 의미 비교 / "local" = 이 PC 의 Ollama(내부 AI, services/purpose_local.py)
+    # local 은 localhost·127.0.0.1·::1 주소만 부르고, 실패·꺼짐·시간 초과면 의미 비교로 대체한다. 외부 AI 키를 쓰지 않는다
+    purpose_judge_mode: str = "semantic"
+    ollama_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "qwen2.5:7b"
+    ollama_timeout_s: float = 60.0
     report_font_path: str = ""          # 상담결과서 PDF 한글 글꼴(TTF). 비우면 나눔고딕·맑은 고딕·애플고딕 순으로 찾음
     ai_cache_hours: int = 24              # 같은 입력·같은 프롬프트 버전이면 이 시간 안의 결과를 다시 씀
 
